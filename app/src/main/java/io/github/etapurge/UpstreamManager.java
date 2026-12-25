@@ -47,7 +47,7 @@ public final class UpstreamManager {
     };
     /** 6 个补丁源文件按序拼接的 SHA-256（回退校验用）。 */
     public static final String BASELINE_FINGERPRINT =
-            "34eb4fdddbb9fde54a141dc2861ffd290eddc97f068b6959aafee95474dc1852";
+            "c7131a3003aba7b62b027d6a77765f95b5e23b54d976a2a712d89f40e636bda9";
     public static final int BASELINE_PATCH_COUNT = 68;
     public static final int MODULE_PATCH_COUNT = PatchEngineCount.COUNT;
 
@@ -369,17 +369,10 @@ public final class UpstreamManager {
             }
 
             // 2) 以当前生效规则为底（rawJson 带 pattern/replacement，toJson 只有展示字段）
-            JSONArray base;
-            String baseText = PatchTable.rawJson(ctx);
-            if (baseText == null || baseText.trim().isEmpty()) {
-                base = new JSONArray();
-            } else {
-                try {
-                    base = new JSONArray(baseText);
-                } catch (Throwable bad) {
-                    base = new JSONArray();
-                }
-            }
+            //    兼容历史对象包裹格式 {"rules":[...]}；解析失败或为空时回退内置 assets
+            JSONArray base = parseRuleArray(PatchTable.rawJson(ctx));
+            if (base == null || base.length() == 0) base = parseRuleArray(readAsset(ctx, "patches.json"));
+            if (base == null) base = new JSONArray();
             List<String> known = new ArrayList<>();
             int nextId = 1;
             for (int i = 0; i < base.length(); i++) {
@@ -422,12 +415,8 @@ public final class UpstreamManager {
                 added++;
             }
 
-            JSONObject pack = new JSONObject();
-            pack.put("source", "upstream:" + REPO + "@" + version);
-            pack.put("baseline", BASELINE_VERSION);
-            pack.put("appliedAt", System.currentTimeMillis());
-            pack.put("commit", commit);
-            pack.put("rules", rules);
+            // 3.5) 规则包必须是纯 JSON 数组：PatchTable.loadFromJson / RuleStore 只认数组
+            String packText = rules.toString();
 
             // 4) 备份当前规则 → 写入新规则包
             String backupId = null;
@@ -435,13 +424,13 @@ public final class UpstreamManager {
                 backupId = BackupManager.autoBackupRules(ctx, "上游更新前 " + version);
             } catch (Throwable ignored) {
             }
-            if (!RuleStore.write(ctx, pack.toString())) {
+            if (!RuleStore.write(ctx, packText)) {
                 out.put("ok", false);
                 out.put("error", "规则文件写入失败（检查 /sdcard 权限）");
                 return out;
             }
             try {
-                PatchTable.loadFromJson(pack.toString());
+                PatchTable.loadFromJson(packText);
             } catch (Throwable ignored) {
             }
 
@@ -485,6 +474,21 @@ public final class UpstreamManager {
             int n;
             while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
             return new String(bos.toByteArray(), "UTF-8");
+        }
+    }
+
+    /** 解析规则包：支持纯数组，也兼容历史 {"rules":[...]} 包裹；失败返回 null。 */
+    private static JSONArray parseRuleArray(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        try {
+            String t = text.trim();
+            if (t.startsWith("{")) {
+                JSONArray inner = new JSONObject(t).optJSONArray("rules");
+                return inner != null ? inner : null;
+            }
+            return new JSONArray(t);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
