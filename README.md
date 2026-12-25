@@ -11,13 +11,24 @@
 >   Eta 的提示词文本重写适配；**未包含其红队（演练台/证据库/评分）模块**。
 > - 若你是上述任一项目的作者并认为此处署名或使用方式需要调整，欢迎提出，我们会及时修改。
 
-面向 [Eta](https://github.com/Mangi-11/Eta)（`io.github.mangi.eta`）的 LSPosed 模块：
+面向 [Eta](https://github.com/Mangi-11/Eta)（`io.github.mangi.eta`）与 [Eta Flat](https://github.com/ZhengNan-dev/eta-flat)（`io.github.mangi.eta.coexist`）的 LSPosed 模块：
 给 Eta 注入破甲提示词与 56 项文本清洗规则，并提供拒绝重试、压缩兜底、内置状态页与自更新。
 
 - 模块包名：`io.github.etapurge`
-- 目标：Eta 4.0.2（Android 14+，libxposed API 102）
-- 当前版本：`1.8.0`
+- 目标：Eta 4.0.2 / Eta Flat 4.7.2（Android 14+，libxposed API 102）
+- 当前版本：`1.8.1`
 - 作者：`dfkcj`
+
+## ⭐ 1.8.1 更新（重要更新，请务必更新）
+
+- **新增 Eta Flat 支持**：作用域同时支持 `io.github.mangi.eta` 与 `io.github.mangi.eta.coexist`，
+  两个应用可同时安装、在状态页切换查看；提示词 / 重试 / 压缩 / 权限四个注入点在 Eta Flat 上实测全部命中。
+- **上游规则可点了更新**：检测到 dsh-purge 规则变化后一键同步（下载 → 抽取 → 合并去重 → 备份 → 替换规则包）。
+- **命中累计持久化**：清洗命中写入 `patch-stats-<包名>.json`，重启 Eta / 重开模块不清零，可手动清零。
+- **不再卡顿**：自动检测、状态拉取、规则下载、检查更新全部改为后台任务执行。
+- **界面刷新**：状态页重排、目标切换、诊断路径折叠、统一按钮样式。
+
+完整更新内容见 [v1.8.1 Release](https://github.com/dfkcj/eta-purge/releases/tag/v1.8.1)。
 
 ## 功能
 
@@ -32,20 +43,25 @@
 | 自更新 | 读取本仓库 Releases，校验后提交系统安装 |
 | 状态页 | 锚点解析、Hook 状态、补丁命中数、诊断导出 |
 | 自适配 | Eta 升级后重新生成锚点映射，无需重编模块 |
+| Eta Flat 适配 | 同时支持 Eta 4.0.2 与 Eta Flat 4.7.2（`io.github.mangi.eta.coexist`），两者可共存安装 |
+| 上游规则同步 | 检测 dsh-purge 规则变化后一键同步并替换本地规则包 |
 
 ## 安装
 
 1. 在 Releases 下载最新的 `etapurge-<版本>.apk`。
-2. 安装后在 LSPosed 中启用 **Eta Purge**，作用域勾选 `io.github.mangi.eta`。
-3. 强停 Eta 再打开，然后打开 Eta Purge 查看状态。
+2. 安装后在 LSPosed 中启用 **Eta Purge**：作用域勾选 `io.github.mangi.eta`（Eta）
+   和/或 `io.github.mangi.eta.coexist`（Eta Flat）。
+3. 强停 Eta / Eta Flat 再打开，然后打开 Eta Purge 查看状态（安装了多个时在状态页切换目标）。
 
 未连接 LSPosed 服务通道也**不影响使用**：配置与状态走共享文件同步。
 
 ## 使用
 
 - **集成**：总开关、提示词、补丁、重试、兜底、权限等，改完点「保存配置」。
-- **清洗 56**：56 项规则分组显示，可见「命中 / 已覆盖 / 本段未出现」，可单独关闭。
-- **更新**：显示当前与最新版本、该版本更新内容，支持检查与下载安装；打开页面会自动检测并按需弹窗，可用「弹窗更新检测」开关关闭。
+- **清洗规则**：56 项规则分组显示，可见「累计命中 / 本次命中 / 已覆盖 / 本段未出现」，
+  可单独关闭，支持「清零累计」。
+- **更新**：模块自更新 + 上游规则同步（检测到 dsh-purge 规则变化后一键更新）；
+  打开页面会自动检测并按需弹窗，可用「弹窗更新检测」开关关闭。
 - **备份**：配置快照与一键回滚。
 - **状态**：锚点来源、Hook 安装情况、补丁命中统计、导出诊断包。
 
@@ -112,7 +128,7 @@ git push origin v1.7.0
 
 ## 反馈
 
-1.8.0 是功能定型版本，后续不再频繁迭代，仅在必要时不定期更新。遇到问题欢迎联系：
+1.8.1 已适配 Eta Flat，后续按需更新。遇到问题欢迎联系：
 
 - 酷安：<https://www.coolapk.com/u/20048075>
 - GitHub：<https://github.com/dfkcj>
