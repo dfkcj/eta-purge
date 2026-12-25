@@ -87,7 +87,7 @@ public final class UpdateManager {
 
     public static String etaVersionName(Context ctx) {
         try {
-            return ctx.getPackageManager().getPackageInfo(PurgeConfig.TARGET_PACKAGE, 0).versionName;
+            return ctx.getPackageManager().getPackageInfo(installedTarget(ctx), 0).versionName;
         } catch (Throwable t) {
             return "";
         }
@@ -95,10 +95,33 @@ public final class UpdateManager {
 
     public static long etaVersionCode(Context ctx) {
         try {
-            return ctx.getPackageManager().getPackageInfo(PurgeConfig.TARGET_PACKAGE, 0).getLongVersionCode();
+            return ctx.getPackageManager().getPackageInfo(installedTarget(ctx), 0).getLongVersionCode();
         } catch (Throwable t) {
             return 0L;
         }
+    }
+
+    /** 已安装的目标包：优先已有状态文件的包，其次二改版共存包，最后原版。 */
+    public static String installedTarget(Context ctx) {
+        String best = null;
+        long bestAt = -1L;
+        for (String pkg : PurgeConfig.TARGET_PACKAGES) {
+            try {
+                ctx.getPackageManager().getPackageInfo(pkg, 0);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (best == null) best = pkg;
+            for (String dir : new String[]{PurgeConfig.targetFilesDir(pkg),
+                    PurgeConfig.targetFilesDirAlt(pkg)}) {
+                long at = new java.io.File(dir, "hook-status.json").lastModified();
+                if (at > bestAt) {
+                    bestAt = at;
+                    best = pkg;
+                }
+            }
+        }
+        return best == null ? PurgeConfig.TARGET_PACKAGE : best;
     }
 
     /** 读取“Eta 已升级、待重新校准”的提示状态。 */

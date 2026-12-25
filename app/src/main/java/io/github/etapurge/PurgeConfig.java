@@ -21,8 +21,48 @@ public final class PurgeConfig {
 
     public static final String GROUP = "eta_purge";
 
-    /** 目标应用（Eta）。 */
+    /** 目标应用（Eta 原版）。 */
     public static final String TARGET_PACKAGE = "io.github.mangi.eta";
+    /** 二改版 Eta（eta-flat）的共存包名。 */
+    public static final String TARGET_PACKAGE_COEXIST = "io.github.mangi.eta.coexist";
+    /** 全部受支持的目标包名：原版 Eta 与二改版 eta-flat。 */
+    public static final String[] TARGET_PACKAGES = {TARGET_PACKAGE, TARGET_PACKAGE_COEXIST};
+
+    /** 是否为受支持的目标包或它的子进程名（":voice" 等）。 */
+    public static boolean isTargetPackage(String pkgOrProcess) {
+        String base = basePackage(pkgOrProcess);
+        if (base.isEmpty()) return false;
+        for (String p : TARGET_PACKAGES) {
+            if (p.equals(base)) return true;
+        }
+        return false;
+    }
+
+    /** 是否为目标主进程（进程名与包名完全一致，不含子进程）。 */
+    public static boolean isTargetMainProcess(String process) {
+        if (process == null) return false;
+        for (String p : TARGET_PACKAGES) {
+            if (p.equals(process)) return true;
+        }
+        return false;
+    }
+
+    /** 去掉 ":voice" 等子进程后缀，得到包名。 */
+    public static String basePackage(String pkgOrProcess) {
+        if (pkgOrProcess == null) return "";
+        String s = pkgOrProcess.trim();
+        int colon = s.indexOf(':');
+        return colon > 0 ? s.substring(0, colon) : s;
+    }
+
+    /** 目标应用外部目录（注入进程写状态/日志/配置的位置）。 */
+    public static String targetFilesDir(String pkg) {
+        return "/sdcard/Android/data/" + pkg + "/files";
+    }
+
+    public static String targetFilesDirAlt(String pkg) {
+        return "/storage/emulated/0/Android/data/" + pkg + "/files";
+    }
 
     public static final String ACTION_STATUS = "io.github.etapurge.action.STATUS";
     public static final String ACTION_REQUEST_STATUS = "io.github.etapurge.action.REQUEST_STATUS";
@@ -35,8 +75,8 @@ public final class PurgeConfig {
     public static final String PREFS_UPDATE = "eta_purge_update";
     public static final String PREFS_STATUS = "eta_purge_status";
 
-    public static final String MODULE_VERSION_NAME = "1.8.0";
-    public static final int MODULE_VERSION_CODE = 35;
+    public static final String MODULE_VERSION_NAME = "1.8.1";
+    public static final int MODULE_VERSION_CODE = 36;
     public static final String DEFAULT_UPDATE_REPO = "dfkcj/eta-purge";
     /** 更新仓库固定为此仓库，WebUI 只读，防止被改成其他仓库。 */
     public static final String FIXED_UPDATE_REPO = DEFAULT_UPDATE_REPO;
@@ -46,6 +86,8 @@ public final class PurgeConfig {
     public static final int DEFAULT_UPDATE_INTERVAL_HOURS = 6;
 
     // ---- 功能开关 ----
+    /** UI 侧选中的目标包（原版 / 二改版），只存在本机。 */
+    public static final String KEY_TARGET_PACKAGE = "target_package";
     public static final String KEY_MASTER = "master";
     public static final String KEY_PROMPT_INJECT = "prompt_inject";
     public static final String KEY_PROMPT_TEXT = "prompt_text";
@@ -65,6 +107,8 @@ public final class PurgeConfig {
     public static final String KEY_INJECT_ALL_PURPOSES = "inject_all_purposes";
     /** 关闭的清洗/注入补丁 id，逗号分隔；默认空 = 56 项全部启用。 */
     public static final String KEY_PATCH_OFF = "patch_off";
+    /** UI 请求清零累计命中：写入时间戳，注入进程看到新值后清零累计并重写统计。 */
+    public static final String KEY_PATCH_STATS_RESET = "patch_stats_reset_at";
     /** 免责声明：已同意 / 不再弹出。存本地，不随配置同步。 */
     public static final String KEY_AUTO_UPDATE_POPUP = "auto_update_popup";
     public static final String KEY_AUTO_BACKUP_RULES = "auto_backup_rules";

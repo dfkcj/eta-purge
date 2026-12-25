@@ -3,13 +3,16 @@ package io.github.etapurge;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -28,24 +31,24 @@ public final class UpstreamManager {
     public static final String REPO = "kingcharleslzy-ai/dsh-purge";
     public static final String REPO_URL = "https://github.com/" + REPO;
 
-    /** 本模块规则所依据的上游基线（1.8.18；与 1.8.17 的规则文件逐字节一致）。 */
-    public static final String BASELINE_VERSION = "1.8.18";
+    /** 本模块规则所依据的上游基线（1.8.24）。 */
+    public static final String BASELINE_VERSION = "1.8.24";
     public static final String BASELINE_COMMIT =
-            "29524b1b7b53cff8d32db336eb0f93006a5d90d9";
-    public static final String BASELINE_COMMIT_DATE = "2026-12-21T00:17:45+08:00";
+            "0c191da734c045d8c305fe909dc1b8127cba0073";
+    public static final String BASELINE_COMMIT_DATE = "2026-12-24T21:02:12+08:00";
     /** 六个补丁源文件的 blob sha（内容寻址，比提交号稳定）。 */
     public static final String[] BASELINE_BLOBS = {
             "f7ca7f5319873fbb9a8c2c4deea96d84e0245016", // prompt.mjs
             "207d14bda1ca09fbb5bc595e91e0b1a773cb2b5a", // code.mjs
             "e0d4fb02735d065104bee1c782344c031b7cb545", // engine.mjs
-            "c64aa30dccc9db7c0c643a34f7843dc22f103ce2", // new-tools.mjs
+            "29f78a56ad3274db430ea1195d76fc7de9d47c78", // new-tools.mjs（1.8.24 变更）
             "89af6aceb5f8ad1074ce4662d309fcb4abfa8ee8", // opt-in.mjs
             "ac6326e3436de99bbf5b9e64da15c0a4a93a36f4", // stability.mjs
     };
     /** 6 个补丁源文件按序拼接的 SHA-256（回退校验用）。 */
     public static final String BASELINE_FINGERPRINT =
-            "e1bfd9097983652f493e30cfac46b737efb0a1394159d8953558dd8e426e75b3";
-    public static final int BASELINE_PATCH_COUNT = 73;
+            "34eb4fdddbb9fde54a141dc2861ffd290eddc97f068b6959aafee95474dc1852";
+    public static final int BASELINE_PATCH_COUNT = 68;
     public static final int MODULE_PATCH_COUNT = PatchEngineCount.COUNT;
 
     private static final String[] PATCH_FILES = {
@@ -62,6 +65,8 @@ public final class UpstreamManager {
     /** 供索引常量使用（避免依赖 hook 包）。 */
     private static final class PatchEngineCount {
         static final int COUNT = 56;
+        /** 与 hook.PatchEngine.CAP 保持一致：规则包最大条目数。 */
+        static final int CAP = 256;
     }
 
     public static JSONObject status(Context ctx) {
@@ -86,6 +91,10 @@ public final class UpstreamManager {
             o.put("changedFiles", sp.getString("up_changed_files", ""));
             o.put("summary", sp.getString("up_summary", ""));
             o.put("newerVersion", sp.getBoolean("up_newer", false));
+            o.put("appliedVersion", sp.getString("up_applied_version", ""));
+            o.put("appliedAt", sp.getLong("up_applied_at", 0L));
+            o.put("appliedAdded", sp.getInt("up_applied_added", 0));
+            o.put("appliedTotal", sp.getInt("up_applied_total", 0));
             o.put("needsUpdate", sp.getBoolean("up_rules_changed", false)
                     || sp.getBoolean("up_newer", false));
         } catch (Throwable ignored) {
@@ -319,6 +328,277 @@ public final class UpstreamManager {
         } finally {
             c.disconnect();
         }
+    }
+
+    /**
+     * 把上游最新规则同步成本地规则包（只有用户点「更新上游规则」才会执行）。
+     *
+     * <p>流程：下载上游 6 个补丁源 → 抽取其中的文本级 find/replace 对 →
+     * 与当前规则合并去重（内置 1..56 保留，新增从 57 起）→ 先备份当前规则 →
+     * 写入共享 rules.json（注入进程按指纹自动重载）→ 清掉“待跟进”提醒。</p>
+     */
+    public static JSONObject apply(Context ctx) {
+        JSONObject out = new JSONObject();
+        try {
+            JSONObject chk = check(ctx);
+            String version = chk.optString("version", "");
+            String commit = chk.optString("commit", "");
+
+            // 0) Eta 提示词参考文本：只有能命中 Eta 提示词的上游规则才值得并入规则包
+            String etaRef = "";
+            try {
+                etaRef = readAsset(ctx, "eta_prompt_ref.txt");
+            } catch (Throwable ignored) {
+            }
+
+            // 1) 抓上游补丁源并抽取文本级替换对
+            List<String[]> pairs = new ArrayList<>();
+            StringBuilder errs = new StringBuilder();
+            for (String f : PATCH_FILES) {
+                try {
+                    pairs.addAll(extractPairs(new String(httpGetBytes(RAW_BASE + f), "UTF-8")));
+                } catch (Throwable t) {
+                    if (errs.length() > 0) errs.append("; ");
+                    errs.append(f).append(':').append(t.getClass().getSimpleName());
+                }
+            }
+            if (pairs.isEmpty() && errs.length() > 0) {
+                out.put("ok", false);
+                out.put("error", "拉取上游规则失败：" + errs);
+                return out;
+            }
+
+            // 2) 以当前生效规则为底（rawJson 带 pattern/replacement，toJson 只有展示字段）
+            JSONArray base;
+            String baseText = PatchTable.rawJson(ctx);
+            if (baseText == null || baseText.trim().isEmpty()) {
+                base = new JSONArray();
+            } else {
+                try {
+                    base = new JSONArray(baseText);
+                } catch (Throwable bad) {
+                    base = new JSONArray();
+                }
+            }
+            List<String> known = new ArrayList<>();
+            int nextId = 1;
+            for (int i = 0; i < base.length(); i++) {
+                JSONObject o = base.optJSONObject(i);
+                if (o == null) continue;
+                known.add(o.optString("pattern", "") + "\u0000" + o.optString("replacement", ""));
+                nextId = Math.max(nextId, o.optInt("id", 0) + 1);
+            }
+
+            // 3) 合并去重后追加
+            JSONArray rules = new JSONArray();
+            for (int i = 0; i < base.length(); i++) {
+                JSONObject o = base.optJSONObject(i);
+                if (o != null) rules.put(o);
+            }
+            int added = 0;
+            int skippedNoMatch = 0;
+            for (String[] pair : pairs) {
+                String find = pair[0];
+                // 上游规则是给 DSH 用的 JS/YAML 片段；只并入能命中 Eta 提示词的条目
+                if (!etaRef.isEmpty() && !etaRef.contains(find)) {
+                    skippedNoMatch++;
+                    continue;
+                }
+                String repl = pair[1];
+                String sig = find + "\u0000" + repl;
+                if (known.contains(sig)) continue;
+                if (nextId > PatchEngineCount.CAP) break;
+                known.add(sig);
+                JSONObject item = new JSONObject();
+                item.put("id", nextId++);
+                item.put("key", "upstream." + added);
+                item.put("group", "上游");
+                item.put("name", shortName(find));
+                item.put("desc", "上游 " + REPO + " " + version + " 同步");
+                item.put("type", "clean");
+                item.put("pattern", java.util.regex.Pattern.quote(find));
+                item.put("replacement", repl);
+                rules.put(item);
+                added++;
+            }
+
+            JSONObject pack = new JSONObject();
+            pack.put("source", "upstream:" + REPO + "@" + version);
+            pack.put("baseline", BASELINE_VERSION);
+            pack.put("appliedAt", System.currentTimeMillis());
+            pack.put("commit", commit);
+            pack.put("rules", rules);
+
+            // 4) 备份当前规则 → 写入新规则包
+            String backupId = null;
+            try {
+                backupId = BackupManager.autoBackupRules(ctx, "上游更新前 " + version);
+            } catch (Throwable ignored) {
+            }
+            if (!RuleStore.write(ctx, pack.toString())) {
+                out.put("ok", false);
+                out.put("error", "规则文件写入失败（检查 /sdcard 权限）");
+                return out;
+            }
+            try {
+                PatchTable.loadFromJson(pack.toString());
+            } catch (Throwable ignored) {
+            }
+
+            // 5) 记录同步状态并清掉提醒
+            p(ctx).edit()
+                    .putString("up_applied_version", version)
+                    .putString("up_applied_commit", commit)
+                    .putLong("up_applied_at", System.currentTimeMillis())
+                    .putInt("up_applied_added", added)
+                    .putInt("up_applied_total", rules.length())
+                    .putBoolean("up_rules_changed", false)
+                    .putBoolean("up_newer", false)
+                    .putString("up_summary", "已同步上游 " + version + "（新增 " + added + " 条）")
+                    .apply();
+
+            out.put("ok", true);
+            out.put("version", version);
+            out.put("baseline", BASELINE_VERSION);
+            out.put("extracted", pairs.size());
+            out.put("skippedNoMatch", skippedNoMatch);
+            out.put("added", added);
+            out.put("total", rules.length());
+            out.put("backupId", backupId == null ? "" : backupId);
+            out.put("warnings", errs.toString());
+            out.put("summary", "已同步上游 " + version + "：新增 " + added
+                    + " 条，规则包共 " + rules.length() + " 条");
+        } catch (Throwable t) {
+            try {
+                out.put("ok", false);
+                out.put("error", t.getClass().getSimpleName() + ": " + t.getMessage());
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
+    private static String readAsset(Context ctx, String name) throws Exception {
+        try (InputStream in = ctx.getAssets().open(name)) {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[16 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            return new String(bos.toByteArray(), "UTF-8");
+        }
+    }
+
+    private static String shortName(String find) {
+        String t = find.replace('\n', ' ').trim();
+        return t.length() > 24 ? t.substring(0, 24) + "…" : t;
+    }
+
+    private static final class JsString {
+        String value;
+        int end;
+    }
+
+    /**
+     * 从上游补丁源抽取 {@code pattern: "..."}, {@code replace: "..."} 的字面量对。
+     * 只接受纯引号字符串（可含 + 拼接），遇到标识符或模板串直接跳过该条目。
+     */
+    private static List<String[]> extractPairs(String src) {
+        List<String[]> out = new ArrayList<>();
+        int cursor = 0;
+        while (true) {
+            int key = src.indexOf("pattern:", cursor);
+            if (key < 0) break;
+            int pos = key + "pattern:".length();
+            JsString find = readJsString(src, pos);
+            if (find == null) {
+                cursor = pos;
+                continue;
+            }
+            int replaceAt = src.indexOf("replace:", find.end);
+            if (replaceAt < 0) {
+                cursor = pos;
+                continue;
+            }
+            String between = src.substring(find.end, replaceAt);
+            if (!between.trim().replace(",", "").replace("*", "").replace("/", "").isEmpty()) {
+                cursor = pos;
+                continue;
+            }
+            JsString repl = readJsString(src, replaceAt + "replace:".length());
+            if (repl == null) {
+                cursor = pos;
+                continue;
+            }
+            if (find.value.length() >= 6 && looksLikeProse(find.value)) {
+                out.add(new String[]{find.value, repl.value});
+            }
+            cursor = repl.end;
+        }
+        return out;
+    }
+
+    private static JsString readJsString(String src, int pos) {
+        int i = pos;
+        int n = src.length();
+        StringBuilder sb = new StringBuilder();
+        boolean any = false;
+        while (i < n) {
+            char c = src.charAt(i);
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '+') {
+                i++;
+                continue;
+            }
+            if (c != '"' && c != '\'') break;
+            char quote = c;
+            i++;
+            StringBuilder cur = new StringBuilder();
+            boolean closed = false;
+            while (i < n) {
+                char d = src.charAt(i);
+                if (d == '\\') {
+                    if (i + 1 >= n) break;
+                    char e = src.charAt(i + 1);
+                    if (e == 'n') cur.append('\n');
+                    else if (e == 't') cur.append('\t');
+                    else if (e == 'r') cur.append('\r');
+                    else cur.append(e);
+                    i += 2;
+                    continue;
+                }
+                if (d == quote) {
+                    i++;
+                    closed = true;
+                    break;
+                }
+                cur.append(d);
+                i++;
+            }
+            if (!closed) return null;
+            sb.append(cur);
+            any = true;
+        }
+        if (!any) return null;
+        JsString s = new JsString();
+        s.value = sb.toString();
+        s.end = i;
+        return s;
+    }
+
+    /** 粗判是否像提示词/说明文字：含中文或英文句子，且不是代码片段。 */
+    private static boolean looksLikeProse(String s) {
+        if (s.contains("()") || s.contains("=>") || s.contains("const ") || s.contains("import ")
+                || s.contains("export ") || s.contains("function ") || s.contains("z.boolean")) {
+            return false;
+        }
+        boolean cjk = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x4E00 && c <= 0x9FFF) {
+                cjk = true;
+                break;
+            }
+        }
+        return cjk || s.indexOf(' ') >= 0;
     }
 
     public static String describe(JSONObject up) {

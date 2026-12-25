@@ -14,7 +14,8 @@ import io.github.libxposed.api.XposedModule;
  * 子代理嵌套深度提升（对应 dsh-purge 的 maxDepth 放宽）。
  *
  * <p>只有守卫 hook 可用时才改写上下文信封，避免“告诉模型可以嵌套、实际被拒绝”的错配。
- * Eta 4.0.2 release 中守卫已被 R8 内联，因此该集成在 release 上标记为 unsupported。</p>
+ * Eta 4.0.2 release 中守卫已被 R8 内联、Eta Flat 4.7.2 已移除守卫类，
+ * 因此该集成在这两个版本的 release 上都标记为 unsupported。</p>
  */
 public final class SubagentHook {
     private SubagentHook() {}

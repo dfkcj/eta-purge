@@ -25,6 +25,7 @@ public final class PromptHook {
     private static final AtomicBoolean INJECT_REPORTED = new AtomicBoolean(false);
     private static final AtomicBoolean FIRED_REPORTED = new AtomicBoolean(false);
     private static final AtomicBoolean SKIP_REPORTED = new AtomicBoolean(false);
+    private static final AtomicBoolean ATOMIC_STR_PATCH = new AtomicBoolean(false);
 
     public static XposedInterface.HookHandle install(XposedModule module, Method target) {
         return module.hook(target)
@@ -40,6 +41,42 @@ public final class PromptHook {
                         return result;
                     }
                 });
+    }
+
+    /** 文本构建器兜底：目标方法返回系统提示词字符串（eta-flat 4.7.x）。 */
+    public static XposedInterface.HookHandle installString(XposedModule module, Method target) {
+        return module.hook(target)
+                .setPriority(XposedInterface.PRIORITY_DEFAULT)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .setId("etapurge.prompt.string")
+                .intercept(chain -> {
+                    Object result = chain.proceed();
+                    if (!(result instanceof String)) return result;
+                    try {
+                        return transformString((String) result);
+                    } catch (Throwable t) {
+                        HookRuntime.log(Log.WARN, "prompt string transform failed", t);
+                        return result;
+                    }
+                });
+    }
+
+    /** 在提示词文本上执行清洗补丁并追加注入块。 */
+    private static String transformString(String content) {
+        if (content.isEmpty()) return content;
+        SharedPreferences prefs = HookRuntime.prefs();
+        if (!PurgeConfig.getBool(prefs, PurgeConfig.KEY_MASTER)) return content;
+        String patched = PatchEngine.apply(content);
+        String injection = buildInjection(prefs);
+        if (!injection.isEmpty()) patched = patched + "\n\n" + injection;
+        if (patched.equals(content)) return content;
+        if (ATOMIC_STR_PATCH.compareAndSet(false, true)) {
+            HookRuntime.recordHook("prompt.string.applied", "prompt", "提示词文本注入已应用",
+                    HookRuntime.STATE_INSTALLED, "chars=" + injection.length()
+                            + ", total=" + patched.length());
+            HookRuntime.broadcastStatus();
+        }
+        return patched;
     }
 
     private static Object transform(Object result, XposedInterface.Chain chain) {

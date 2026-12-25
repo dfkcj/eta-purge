@@ -6,94 +6,192 @@
 <title>Eta Purge</title>
 <style>
 :root{
-  --bg:#0f1218; --panel:#171c25; --panel2:#1e2531; --line:#2a3342;
-  --text:#e8edf5; --muted:#8a96a8; --accent:#5b8cff; --accent2:#38d39f;
-  --warn:#f5b84b; --bad:#ff6b6b; --radius:14px;
+  --bg:#0b0f16; --bg2:#0f1520; --panel:#141b27; --panel2:#1a2331; --line:#253041;
+  --text:#e9eef7; --muted:#8b98ad; --accent:#5b8cff; --accent2:#38d39f;
+  --warn:#f5b84b; --bad:#ff6b6b; --radius:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
-  font-family:-apple-system,"Noto Sans SC","Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5}
-body{padding:0 0 40px}
-header{position:sticky;top:0;z-index:10;background:rgba(15,18,24,.94);
-  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 16px 10px}
-.title{display:flex;align-items:center;gap:10px}
-.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);
-  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
-h1{margin:0;font-size:17px;font-weight:650;letter-spacing:.2px}
-.sub{color:var(--muted);font-size:11.5px;margin-top:2px}
-.ver{margin-left:auto;font-size:11.5px;color:var(--muted);background:var(--panel2);
-  border:1px solid var(--line);border-radius:999px;padding:3px 9px}
-nav{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+html,body{margin:0;padding:0;color:var(--text);
+  font-family:-apple-system,"Noto Sans SC","Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;
+  background:radial-gradient(1200px 500px at 80% -10%,rgba(91,140,255,.14),transparent 60%),
+             radial-gradient(900px 400px at -10% 10%,rgba(139,92,246,.10),transparent 60%),var(--bg)}
+body{padding:0 0 20px}
+header{position:sticky;top:0;z-index:10;padding:16px 16px 10px;
+  background:linear-gradient(180deg,rgba(11,15,22,.96),rgba(11,15,22,.82));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(37,48,65,.8)}
+.title{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;
+  box-shadow:0 8px 20px rgba(91,140,255,.35)}
+h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.3px}
+.sub{color:var(--muted);font-size:11.5px;margin-top:3px}
+.ver{margin-left:auto;font-size:11.5px;color:#c8d4e6;background:rgba(91,140,255,.12);
+  border:1px solid rgba(91,140,255,.35);border-radius:999px;padding:4px 11px;font-weight:600}
+nav{display:flex;gap:8px;margin-top:14px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 nav::-webkit-scrollbar{display:none}
 nav button{flex:0 0 auto;background:transparent;border:1px solid transparent;color:var(--muted);
-  padding:6px 12px;border-radius:999px;font-size:13px}
-nav button.on{background:var(--panel2);color:var(--text);border-color:var(--line)}
-main{padding:14px 14px 0}
-section{display:none}
+  padding:7px 14px;border-radius:999px;font-size:13px;font-weight:500;transition:.18s}
+nav button.on{background:linear-gradient(135deg,rgba(91,140,255,.22),rgba(139,92,246,.18));
+  color:#fff;border-color:rgba(91,140,255,.45);box-shadow:0 4px 14px rgba(91,140,255,.18)}
+main{padding:16px 14px 8px}
+section{display:none;animation:fade .18s ease}
 section.on{display:block}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  padding:13px 14px;margin-bottom:12px}
-.card h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--text);letter-spacing:.3px}
-.card .hint{color:var(--muted);font-size:12px;margin:-4px 0 10px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}
-.row + .row{border-top:1px solid rgba(42,51,66,.55)}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,rgba(26,35,49,.9),rgba(20,27,39,.92));
+  border:1px solid var(--line);border-radius:var(--radius);padding:15px 15px 14px;margin-bottom:14px;
+  box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.card h2{margin:0 0 12px;font-size:13.5px;font-weight:700;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.card h2:before{content:"";width:4px;height:15px;border-radius:3px;background:linear-gradient(180deg,#5b8cff,#8b5cf6)}
+.card .hint{color:var(--muted);font-size:12px;margin:-4px 0 12px;line-height:1.65}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
+.row + .row{border-top:1px solid rgba(37,48,65,.6)}
 .row .label{font-size:13px}
 .row .desc{color:var(--muted);font-size:11.5px;margin-top:2px}
-.badge{font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
-.ok{color:var(--accent2);border-color:rgba(56,211,159,.35);background:rgba(56,211,159,.08)}
-.warn{color:var(--warn);border-color:rgba(245,184,75,.35);background:rgba(245,184,75,.08)}
-.bad{color:var(--bad);border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.08)}
+.badge{font-size:11px;border-radius:999px;padding:3px 9px;border:1px solid var(--line);
+  white-space:nowrap;background:rgba(26,35,49,.7);font-weight:500}
+.ok{color:var(--accent2);border-color:rgba(56,211,159,.4);background:rgba(56,211,159,.10)}
+.warn{color:var(--warn);border-color:rgba(245,184,75,.4);background:rgba(245,184,75,.10)}
+.bad{color:var(--bad);border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.10)}
 .muted{color:var(--muted)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.tile .k{color:var(--muted);font-size:11px}
-.tile .v{font-size:15px;font-weight:600;margin-top:3px;word-break:break-all}
-.tile .v.small{font-size:12px;font-weight:500}
-button.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:9px 14px;
-  font-size:13px;font-weight:600}
-button.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500}
-button.btn.danger{background:rgba(255,107,107,.15);color:var(--bad);border:1px solid rgba(255,107,107,.35)}
-button.btn:active{transform:scale(.98)}
-button.btn[disabled]{opacity:.45}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tile{background:rgba(26,35,49,.75);border:1px solid var(--line);border-radius:13px;padding:11px 12px;
+  transition:.18s}
+.tile .k{color:var(--muted);font-size:11px;letter-spacing:.2px}
+.tile .v{font-size:15px;font-weight:700;margin-top:4px;word-break:break-all}
+.tile .v.small{font-size:12.5px;font-weight:600}
+.tile .v.ok{color:var(--accent2);background:transparent;border:0}
+.tile .v.warn{color:var(--warn);background:transparent;border:0}
+.tile .v.bad{color:var(--bad);background:transparent;border:0}
+.tile .v.muted{color:var(--muted);background:transparent;border:0}
+button.btn{background:linear-gradient(135deg,#5b8cff,#6f7dff);color:#fff;border:0;border-radius:11px;
+  padding:10px 15px;font-size:13px;font-weight:650;box-shadow:0 6px 16px rgba(91,140,255,.25);transition:.15s}
+button.btn.ghost{background:rgba(26,35,49,.85);color:#dbe4f2;border:1px solid var(--line);font-weight:550;box-shadow:none}
+button.btn.primary,button.btn.accent{background:linear-gradient(135deg,#5b8cff,#8b5cf6);color:#fff;
+  border:0;font-weight:650;box-shadow:0 6px 16px rgba(91,140,255,.25)}
+button.btn.danger{background:rgba(255,107,107,.14);color:var(--bad);border:1px solid rgba(255,107,107,.4);box-shadow:none}
+button.btn:active{transform:scale(.97)}
+button.btn[disabled]{opacity:.45;box-shadow:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .switch{position:relative;width:44px;height:25px;flex:0 0 auto}
 .switch input{opacity:0;width:0;height:0}
 .slider{position:absolute;inset:0;background:#2a3342;border-radius:999px;transition:.18s}
 .slider:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;
   background:#c9d2e0;border-radius:50%;transition:.18s}
-.switch input:checked + .slider{background:var(--accent)}
+.switch input:checked + .slider{background:linear-gradient(135deg,#5b8cff,#7b7bff)}
 .switch input:checked + .slider:before{transform:translateX(19px);background:#fff}
-textarea,input[type=text],input[type=number]{width:100%;background:var(--panel2);color:var(--text);
-  border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:12.5px;
-  font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;outline:none}
-textarea{resize:vertical;min-height:86px;line-height:1.45}
-input:focus,textarea:focus{border-color:rgba(91,140,255,.6)}
-.field{margin-bottom:11px}
-.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
-.list{display:flex;flex-direction:column;gap:8px}
-.item{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+textarea,input[type=text],input[type=number]{width:100%;background:rgba(26,35,49,.9);color:var(--text);
+  border:1px solid var(--line);border-radius:11px;padding:10px 11px;font-size:12.5px;
+  font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;outline:none;transition:.15s}
+textarea{resize:vertical;min-height:90px;line-height:1.5}
+input:focus,textarea:focus{border-color:rgba(91,140,255,.65);box-shadow:0 0 0 3px rgba(91,140,255,.12)}
+.field{margin-bottom:12px}
+.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.list{display:flex;flex-direction:column;gap:9px}
+.item{background:rgba(26,35,49,.72);border:1px solid var(--line);border-radius:12px;padding:10px 12px;transition:.15s}
+.item:active{background:rgba(30,41,58,.9)}
 .item .top{display:flex;align-items:center;gap:8px}
-.item .name{font-size:12.5px;font-weight:600;word-break:break-all}
-.item .detail{color:var(--muted);font-size:11px;margin-top:3px;word-break:break-all}
+.item .badges{margin-left:auto;display:inline-flex;gap:5px;flex-wrap:nowrap;align-items:center;flex:0 0 auto}
+.item .name{flex:1;min-width:0}
+.item .name{font-size:12.5px;font-weight:650;word-break:break-word;line-height:1.35}
+.item .detail{color:var(--muted);font-size:11px;margin-top:4px;word-break:break-all;line-height:1.55}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
-.overlay{position:fixed;inset:0;background:rgba(6,8,12,.72);display:flex;align-items:center;
-  justify-content:center;padding:18px;z-index:100}
-.sheet{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:100%;
-  max-width:520px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden}
-.sheet h3{margin:0;padding:14px 16px 10px;font-size:15px;border-bottom:1px solid var(--line)}
-.sheet .body{padding:12px 16px;overflow:auto;font-size:12.5px;line-height:1.75;color:#c9d2e0;max-height:60vh}
-.sheet .body h4{margin:10px 0 4px;font-size:12.5px;color:var(--text)}
+.overlay{position:fixed;inset:0;background:rgba(4,6,10,.78);display:flex;align-items:center;
+  justify-content:center;padding:18px;z-index:100;backdrop-filter:blur(3px)}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;
+  max-width:520px;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.sheet h3{margin:0;padding:15px 17px 11px;font-size:15px;border-bottom:1px solid var(--line)}
+.sheet .body{padding:13px 17px;overflow:auto;font-size:12.5px;line-height:1.8;color:#c9d2e0;max-height:60vh}
+.sheet .body h4{margin:11px 0 4px;font-size:12.5px;color:var(--text)}
 .sheet .body ul{margin:4px 0 4px 16px;padding:0}
-.sheet .foot{padding:12px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.sheet .foot{padding:13px 17px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .sheet .rowline{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
 .sheet .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1e2531;
-  border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:999px;
-  font-size:12.5px;opacity:0;transition:.2s;pointer-events:none;z-index:50;max-width:86vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(26,35,49,.96);
+  border:1px solid rgba(91,140,255,.35);color:var(--text);padding:10px 16px;border-radius:999px;
+  font-size:12.5px;opacity:0;transition:.2s;pointer-events:none;z-index:50;max-width:88vw;text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .toast.show{opacity:1}
-.divider{height:1px;background:var(--line);margin:10px 0}
+.divider{height:1px;background:var(--line);margin:12px 0}
 .small{font-size:11.5px}
 a{color:var(--accent);text-decoration:none}
+.statline{background:rgba(91,140,255,.08);border:1px solid rgba(91,140,255,.25);border-radius:12px;
+  padding:10px 12px;color:#c9d8f0;font-size:12px;line-height:1.7;margin-bottom:10px}
+.statline b{color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.legend .badge{opacity:.95}
+.seg{display:inline-flex;background:rgba(15,21,32,.9);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.seg button{background:transparent;border:0;color:var(--muted);font-size:12.5px;font-weight:600;
+  padding:7px 18px;border-radius:999px;transition:.18s}
+.seg button.on{background:linear-gradient(135deg,#5b8cff,#7f7bff);color:#fff;box-shadow:0 4px 12px rgba(91,140,255,.3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:rgba(26,35,49,.85);border:1px solid var(--line);border-radius:999px;
+  padding:8px 14px;font-size:12.5px;color:#dbe4f2;font-weight:550}
+.chip.on{background:linear-gradient(135deg,rgba(91,140,255,.28),rgba(139,92,246,.22));
+  border-color:rgba(91,140,255,.55);color:#fff}
+.chip .m{color:var(--muted);font-weight:400;margin-left:6px;font-size:11px}
+.patch-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.patch-count{color:var(--muted);font-size:11.5px;margin-left:auto}
+
+.hero{padding:16px}
+.hero-top{display:flex;align-items:flex-start;gap:12px}
+.hero-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.icon-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
+  background:rgba(26,35,49,.85);color:#c8d4e6;font-size:17px;line-height:1;padding:0;
+  display:flex;align-items:center;justify-content:center;box-shadow:none;transition:.15s}
+.icon-btn:active{transform:scale(.92);background:rgba(91,140,255,.18);border-color:rgba(91,140,255,.45)}
+.icon-btn.spin{animation:spin .8s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.action-grid .btn{width:100%;padding:10px 8px;text-align:center;font-size:13px}
+button.btn.soft{background:rgba(26,35,49,.85);color:#dbe4f2;border:1px solid var(--line);
+  font-weight:600;box-shadow:none}
+button.btn.soft:active{background:rgba(91,140,255,.16);border-color:rgba(91,140,255,.45)}
+.hero-id{min-width:0;flex:1}
+.h{color:var(--muted);font-size:11px;letter-spacing:.3px;margin-bottom:4px}
+.hero-name{font-size:22px;font-weight:800;letter-spacing:.3px;line-height:1.25}
+.hero-sub{color:var(--muted);font-size:11.5px;margin-top:4px;word-break:break-all}
+.state-pill{flex:0 0 auto;font-size:12px;font-weight:700;border-radius:999px;padding:6px 12px;
+  border:1px solid var(--line);background:rgba(26,35,49,.85)}
+.state-pill.ok{color:var(--accent2);border-color:rgba(56,211,159,.45);background:rgba(56,211,159,.12)}
+.state-pill.warn{color:var(--warn);border-color:rgba(245,184,75,.45);background:rgba(245,184,75,.12)}
+.state-pill.muted{color:var(--muted)}
+.hero-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.hero-meta>div{background:rgba(26,35,49,.65);border:1px solid var(--line);border-radius:11px;
+  padding:8px 10px;min-width:0}
+.hero-meta .k{display:block;color:var(--muted);font-size:10.5px;margin-bottom:2px}
+.hero-meta .v{display:block;font-size:12px;font-weight:600;word-break:break-all;line-height:1.35}
+.hero-meta .v.ok,.hero-meta .v.warn,.hero-meta .v.bad,.hero-meta .v.muted{
+  background:transparent;border:0;padding:0;border-radius:0}
+.kv .r{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(37,48,65,.55);font-size:12.5px}
+.kv .r:last-child{border-bottom:0}
+.kv .k{color:var(--muted);flex:0 0 auto}
+.kv .v{text-align:right;word-break:break-all;font-weight:550}
+.cnt{color:var(--muted);font-weight:500;font-size:11.5px;margin-left:auto}
+.empty{color:var(--muted);font-size:12px;line-height:1.7;padding:10px 2px}
+.fold summary{cursor:pointer;font-size:13px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary:before{content:"";width:4px;height:14px;border-radius:3px;background:linear-gradient(180deg,#5b8cff,#8b5cf6)}
+.fold summary:after{content:"展开";margin-left:auto;color:var(--muted);font-size:11px;font-weight:500}
+.fold[open] summary:after{content:"收起"}
+.fold .hint{margin-top:10px}
+
+html{background:var(--bg);min-height:100%}
+body{min-height:100vh;background:
+  radial-gradient(900px 360px at 85% -120px,rgba(91,140,255,.16),transparent 70%),
+  radial-gradient(700px 300px at -10% -80px,rgba(139,92,246,.12),transparent 70%) no-repeat,
+  var(--bg)}
+button.btn.sm{padding:8px 12px;font-size:12.5px;border-radius:10px}
+.btns.tight{gap:7px}
+.btns.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.btns.two .btn{width:100%;padding:10px 8px;text-align:center}
+.link-mini{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--accent);
+  background:rgba(91,140,255,.10);border:1px solid rgba(91,140,255,.30);border-radius:999px;
+  padding:3px 10px;cursor:pointer}
+.link-mini:active{opacity:.7}
+.path{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;color:var(--muted);
+  word-break:break-all;line-height:1.55;padding:4px 0}
+details summary{outline:none}
 </style>
 </head>
 <body>
@@ -109,7 +207,7 @@ a{color:var(--accent);text-decoration:none}
   <nav>
     <button data-tab="status" class="on">状态</button>
     <button data-tab="integrations">集成</button>
-    <button data-tab="patches">清洗 56</button>
+    <button data-tab="patches" id="tabPatchesBtn">清洗规则</button>
     <button data-tab="update">更新</button>
     <button data-tab="backup">备份</button>
     <button data-tab="about">说明</button>
@@ -118,41 +216,53 @@ a{color:var(--accent);text-decoration:none}
 <main>
   <!-- 状态 -->
   <section id="tab-status" class="on">
-    <div class="card">
-      <h2>总览</h2>
-      <div class="grid">
-        <div class="tile"><div class="k">LSPosed 连接</div><div class="v small" id="tLsp">-</div></div>
-        <div class="tile"><div class="k">目标 Eta</div><div class="v small" id="tEta">-</div></div>
-        <div class="tile"><div class="k">注入进程报告</div><div class="v small" id="tHooks">-</div></div>
-        <div class="tile"><div class="k">清洗补丁</div><div class="v small" id="tPatches">-</div></div>
-        <div class="tile"><div class="k">更新</div><div class="v small" id="tUpdate">-</div></div>
-        <div class="tile"><div class="k">配置通道</div><div class="v small" id="tChannel">-</div></div>
-        <div class="tile"><div class="k">上游 dsh-purge</div><div class="v small" id="tUpstream">-</div></div>
+    <div class="card hero">
+      <div class="hero-top">
+        <div class="hero-id">
+          <div class="h">当前目标</div>
+          <div class="hero-name" id="tEta">-</div>
+          <div class="hero-sub" id="tEtaSub"></div>
+        </div>
+        <div class="hero-right">
+          <button class="icon-btn" id="btnRefresh" title="刷新状态" aria-label="刷新状态">⟳</button>
+          <div id="tHooks" class="state-pill muted">未上报</div>
+        </div>
       </div>
-      <div class="btns">
-        <button class="btn" id="btnRefresh">刷新状态</button>
-        <button class="btn" id="btnCheckAll">检测更新</button>
-        <button class="btn ghost" id="btnAsk">向 Eta 请求状态</button>
-        <button class="btn ghost" id="btnOpenEta">打开 Eta</button>
-        <button class="btn ghost" id="btnExportDiag">导出诊断</button>
+      <div id="targetSwitch" style="display:none;margin-top:14px">
+        <div class="hint small" style="margin:0 0 6px">检测到多个 Eta，切换查看</div>
+        <div class="seg" id="targetBtns"></div>
       </div>
-      <div class="hint small" id="checkAllLine" style="margin-top:8px"></div>
-      <div class="hint small" id="etaChangeLine" style="margin-top:6px"></div>
-      <div class="hint small" id="storageLine" style="margin-top:6px"></div>
-      <div class="hint small" id="processLine" style="margin-top:10px"></div>
-      <div class="hint small" id="lspTargets" style="margin-top:6px"></div>
+      <div class="hero-meta">
+        <div><span class="k">LSPosed</span><span class="v small" id="tLsp">-</span></div>
+        <div><span class="k">模块更新</span><span class="v small" id="tUpdate">-</span></div>
+        <div><span class="k">清洗规则</span><span class="v small" id="tPatches">-</span></div>
+      </div>
+      <div class="action-grid">
+        <button class="btn soft" id="btnAsk">向 Eta 请求状态</button>
+        <button class="btn soft" id="btnOpenEta">打开 Eta</button>
+        <button class="btn soft" id="btnCheckAll">检测更新</button>
+        <button class="btn soft" id="btnExportDiag">导出诊断</button>
+      </div>
+      <div class="hint small" id="checkAllLine"></div>
+      <div class="hint small" id="etaChangeLine"></div>
     </div>
 
     <div class="card">
-      <h2>目标方法解析</h2>
-      <div class="hint">按 已知版本映射 → 未混淆类名 → DexKit 字符串锚点 顺序定位。</div>
+      <h2>运行状态</h2>
+      <div id="processLine" class="kv"></div>
+      <div class="hint small" id="lspTargets"></div>
+    </div>
+
+    <div class="card">
+      <h2>目标方法解析 <span class="cnt" id="targetCount"></span></h2>
       <div class="list" id="targetList"></div>
     </div>
 
     <div class="card">
-      <h2>Hook 状态</h2>
+      <h2>Hook 状态 <span class="cnt" id="hookCount"></span></h2>
       <div class="list" id="hookList"></div>
     </div>
+
   </section>
 
   <!-- 集成 -->
@@ -240,6 +350,8 @@ a{color:var(--accent);text-decoration:none}
 
     <div class="card">
       <h2>运行兜底（高级）</h2>
+      <div class="hint small">Eta 4.0.2 与 Eta Flat 4.7.2：上下文压缩保护、运行权限放宽可用；
+        子代理深度提升两个版本 release 均不可用（守卫已内联/移除）。</div>
       <div class="row">
         <div><div class="label">上下文压缩保护</div>
           <div class="desc">压缩失败时返回原消息列表。默认关闭（交还 Eta 原生逻辑）。</div></div>
@@ -247,7 +359,7 @@ a{color:var(--accent);text-decoration:none}
       </div>
       <div class="row">
         <div><div class="label">子代理深度提升</div>
-          <div class="desc">需守卫可 Hook；Eta 4.0.2 release 中守卫被内联，此项显示不可用。</div></div>
+          <div class="desc">需守卫可 Hook；Eta 4.0.2 与 Eta Flat 4.7.2 的 release 中守卫已被内联/移除，两个版本此项均显示不可用。</div></div>
         <label class="switch"><input type="checkbox" data-key="subagent_depth_enabled"><span class="slider"></span></label>
       </div>
       <div class="row">
@@ -262,7 +374,7 @@ a{color:var(--accent);text-decoration:none}
     </div>
 
     <div class="btns" style="margin-bottom:16px">
-      <button class="btn" id="btnSave">保存配置</button>
+      <button class="btn ghost" id="btnSave">保存配置</button>
       <button class="btn ghost" id="btnPush">只推送到 LSPosed</button>
       <button class="btn danger" id="btnReset">恢复默认</button>
     </div>
@@ -271,20 +383,26 @@ a{color:var(--accent);text-decoration:none}
   <!-- 清洗补丁 -->
   <section id="tab-patches">
     <div class="card">
-      <h2>注入 / 清洗补丁（56 项）</h2>
-      <div class="hint">按 Eta 4.0.2 提示词文本适配的 56 项清洗/注入规则，每项可单独开关。启用项对<b>每一次请求</b>都重新生效（不是一次性适配），命中次数按 Eta 进程累计，重启 Eta 会归零。</div>
-      <div class="hint" id="patchScan" style="margin-bottom:8px"></div>
-      <div class="hint small" style="margin-bottom:8px">
-        徽标含义：<b>命中 N</b> 本次内容里匹配并被替换；<b>已覆盖</b> 目标文本已被互补补丁（如 #1 整行替换）先处理掉；
-        <b>本段未出现</b> 该段只在开启对应工具/会话时才写进提示词（角色、终端、Web、子代理、记忆、技能等），本次没有这段；
-        <b>待命</b> 已启用但本次没有任何内容可清洗。
+      <h2 id="patchTitle">注入 / 清洗补丁</h2>
+      <div class="statline" id="patchScan">-</div>
+      <div class="legend">
+        <span class="badge ok">命中</span><span class="badge">已覆盖</span>
+        <span class="badge muted">本段未出现</span><span class="badge muted">待命</span>
+        <span class="badge warn">关闭</span>
       </div>
-      <div class="btns">
-        <button class="btn ghost" id="btnPatchAll">全开</button>
-        <button class="btn ghost" id="btnPatchNone">全关</button>
-        <button class="btn" id="btnPatchSave">保存补丁</button>
+      <div class="hint small" style="margin:0 0 10px">
+        命中与上次扫描状态写入统计文件，<b>重启 Eta / 重开模块不清零</b>；
+        <b>累计</b>=上次清零以来总命中，<b>本次</b>=当前 Eta 进程命中。
       </div>
-      <div class="divider"></div>
+      <div class="btns tight">
+        <button class="btn ghost sm" id="btnPatchAll">全开</button>
+        <button class="btn ghost sm" id="btnPatchNone">全关</button>
+        <button class="btn ghost sm" id="btnPatchSave">保存补丁</button>
+        <button class="btn ghost sm" id="btnPatchReset">清零累计</button>
+      </div>
+    </div>
+    <div class="card" style="padding-bottom:6px">
+      <h2>规则列表 <span class="cnt" id="patchCountTag"></span></h2>
       <div class="list" id="patchList"></div>
     </div>
   </section>
@@ -301,11 +419,13 @@ a{color:var(--accent);text-decoration:none}
       <div class="hint small" id="uModuleNotes" style="white-space:pre-wrap;margin-top:6px;max-height:260px;overflow:auto"></div>
     </div>
     <div class="card">
-      <h2>上游规则同步（dsh-purge）</h2>
-      <div class="hint">本模块 56 项补丁与破甲稿基线取自 dsh-purge；这里按
-        <span class="mono">lib/patches</span> 下 6 个源文件的<b>内容指纹</b>判断规则是否变化
-        （不用提交号，避免 merge 口径误报）。检测只报告状态，不会自动把上游规则合并进本模块——
-        需要新版模块时按检测结果发布即可。</div>
+      <h2>上游规则同步（dsh-purge）<a class="link-mini" id="btnOpenUpstream">发布页 ↗</a></h2>
+      <div class="hint">按 <span class="mono">lib/patches</span> 6 个源文件的内容指纹判断上游规则是否变化；
+        检测到变化后可一键同步：下载补丁源 → 抽取文本规则 → 合并去重 → 自动备份 → 替换本地规则包。</div>
+      <div class="hint small" style="color:var(--muted)">
+        备注：检测与更新需要联网访问 GitHub。网络慢或挂代理时需要几秒到十几秒，
+        任务在后台执行、界面不会卡住，完成后会提示结果；超时可重试。
+      </div>
       <div class="grid">
         <div class="tile"><div class="k">本模块基线</div><div class="v small" id="upBase">-</div></div>
         <div class="tile"><div class="k">上游最新</div><div class="v small" id="upLatest">-</div></div>
@@ -314,9 +434,9 @@ a{color:var(--accent);text-decoration:none}
       </div>
       <div class="hint small" id="upCommit" style="margin-top:8px"></div>
       <div class="hint small" id="upNotes" style="white-space:pre-wrap"></div>
-      <div class="btns">
-        <button class="btn" id="btnCheckUpstream">检测上游规则更新</button>
-        <button class="btn ghost" id="btnOpenUpstream">打开发布页</button>
+      <div class="btns two">
+        <button class="btn ghost" id="btnCheckUpstream">检测上游规则更新</button>
+        <button class="btn ghost" id="btnApplyUpstream">更新上游规则</button>
       </div>
     </div>
 
@@ -348,10 +468,9 @@ a{color:var(--accent);text-decoration:none}
         <input type="number" id="fInterval" data-num="update_interval_hours" min="1" max="168">
       </div>
       <div class="btns">
-        <button class="btn" id="btnSaveUpdate">保存偏好</button>
+        <button class="btn ghost" id="btnSaveUpdate">保存偏好</button>
         <button class="btn ghost" id="btnCheck">检查更新</button>
         <button class="btn ghost" id="btnInstall">下载并安装</button>
-        <button class="btn ghost" id="btnPreviewUpd">预览更新弹窗</button>
       </div>
       <div class="hint small" id="uInstall" style="margin-top:8px"></div>
     </div>
@@ -367,7 +486,7 @@ a{color:var(--accent);text-decoration:none}
         <input type="text" id="fBkLabel" placeholder="例如：调整提示词前">
       </div>
       <div class="btns">
-        <button class="btn" id="btnBackup">立即备份</button>
+        <button class="btn ghost" id="btnBackup">立即备份</button>
         <button class="btn ghost" id="btnReloadBk">刷新列表</button>
       </div>
       <div class="row">
@@ -397,7 +516,7 @@ a{color:var(--accent);text-decoration:none}
         <div>拒绝重试 / 继续重试 / 预填充 → <b>RetryHook</b></div>
         <div>上下文压缩保护 → <b>CompactionHook</b></div>
         <div>审批放行 → <b>PermissionHook（运行权限策略）</b></div>
-        <div>子代理深度提升 → <b>SubagentHook</b>（release 视内联情况自动降级）</div>
+        <div>子代理深度提升 → <b>SubagentHook</b>（Eta 4.0.2 / Eta Flat 4.7.2 release 均不支持，自动降级）</div>
         <div>状态自检 / 诊断 → <b>HookRuntime + 本 WebUI</b></div>
         <div>备份 / 回滚 → <b>BackupManager</b></div>
         <div>更新检测与安装 → <b>UpdateManager</b></div>
@@ -422,6 +541,13 @@ a{color:var(--accent);text-decoration:none}
         Eta 升级后若方法锚点变化，WebUI 会显示 missing，可按提示更新模块版本。
       </div>
     </div>
+
+    <details class="card fold">
+      <summary>诊断与存储路径</summary>
+      <div class="hint small" id="storageLine"></div>
+      <div class="hint small mono" id="diagFiles"></div>
+      <div class="hint small" style="margin-top:8px">状态文件、配置与规则都走共享目录；注入进程写到目标应用自己的外部目录，模块优先读当前选中目标的那份。</div>
+    </details>
   </section>
 </main>
 <div class="overlay" id="discOverlay" style="display:none">
@@ -535,41 +661,49 @@ function showUpdateDialog(res){
   document.getElementById("updOverlay").style.display = "flex";
 }
 
-function previewUpdateDialog(){
-  const cur = (S && S.update && S.update.currentVersion) || "1.7.4";
-  showUpdateDialog({
-    ok: true,
-    showModule: true,
-    showUpstream: true,
-    module: {
-      currentVersion: cur,
-      latestVersion: "1.7.5",
-      notes: "示例：发现模块新版本时，这里会显示该版本 Release 里的更新内容（最多 900 字）。"
-    },
-    upstream: {
-      version: "1.8.19",
-      changedFiles: "prompt.mjs, new-tools.mjs",
-      commitMessage: "示例提交：新增若干整理规则"
+/* ---------- 后台任务：网络检测/下载在工作线程执行，界面不卡 ---------- */
+function runAsync(action, onDone, opts){
+  opts = opts || {};
+  const timeoutMs = opts.timeoutMs || 90000;
+  if(!B.startAsync){
+    onDone({ok:false, error:"当前模块不支持后台任务"});
+    return;
+  }
+  let started;
+  try { started = parse(B.startAsync(action)); } catch(e){ started = {ok:false, error:String(e)}; }
+  if(!started || !started.ok){ onDone(started || {ok:false, error:"启动失败"}); return; }
+  if(opts.onStart) opts.onStart(started);
+  const t0 = Date.now();
+  const tick = () => {
+    if(Date.now() - t0 > timeoutMs){ onDone({ok:false, error:"超时（网络较慢或用代理时可重试）"}); return; }
+    let st;
+    try { st = parse(B.asyncState(action)); } catch(e){ st = {error:String(e)}; }
+    if(st && st.done){
+      let r;
+      try { r = JSON.parse(st.result || "{}"); } catch(e){ r = {ok:false, error:"结果解析失败"}; }
+      onDone(r, st);
+      return;
     }
-  });
+    setTimeout(tick, opts.interval || 400);
+  };
+  setTimeout(tick, opts.interval || 400);
 }
 
 function autoCheckOnOpen(){
   if(updBusy) return;
   const cfg = (S && S.config) || {};
   if(cfg.auto_update_popup === false) return;   // 关闭后不自动弹窗
+  if(!B.startAsync) return;
   updBusy = true;
-  try {
-    if(!B.checkUpdateDialog) return;
-    const res = parse(B.checkUpdateDialog());
+  runAsync("dialog", (res) => {
     updBusy = false;
-    if(res && (res.showModule || res.showUpstream)){
+    if(res && res.ok && (res.showModule || res.showUpstream)){
       if(!(res.showModule && skippedVersion && res.module && res.module.latestVersion === skippedVersion)){
         showUpdateDialog(res);
       }
     }
-    if(S) { refresh(); }
-  } catch(e) { updBusy = false; }
+    refresh();
+  }, {timeoutMs: 60000});
 }
 
 document.addEventListener("DOMContentLoaded", function(){
@@ -643,12 +777,30 @@ function renderPatches(){
   if(!S) return;
   const list = S.patches || [];
   const hits = {};
+  const sess = {};
   const statuses = {};
-  ((S.hooks && S.hooks.patchHits) || []).forEach(x => { hits[x.id] = x.hits || 0; statuses[x.id] = x.status || 0; });
+  const saved = S.patchStats || {};
+  const savedHits = saved.hits || {};
+  ((S.hooks && S.hooks.patchHits) || []).forEach(x => {
+    hits[x.id] = x.hits || 0;
+    sess[x.id] = x.sessionHits != null ? x.sessionHits : (x.hits || 0);
+    statuses[x.id] = x.status || 0;
+  });
+  // 注入进程还没上报时，用上次落盘的累计统计兜底（重启/重开模块不清零）
+  if(saved && Object.keys(savedHits).length){
+    const savedStatus = saved.status || {};
+    list.forEach(p => {
+      const sh = savedHits[String(p.id)];
+      if(sh != null && sh > (hits[p.id] || 0)) hits[p.id] = sh;
+      if(savedStatus[String(p.id)] != null && !statuses[p.id]) statuses[p.id] = savedStatus[String(p.id)];
+    });
+  }
   if(!list.length){
     $("patchList").innerHTML = `<div class="detail muted">补丁表未加载</div>`;
     return;
   }
+  let hitRules = 0;
+  list.forEach(p => { if((hits[p.id] || 0) > 0) hitRules++; });
   const groups = {};
   list.forEach(p => { (groups[p.group || "其他"] = groups[p.group || "其他"] || []).push(p); });
   let html = "";
@@ -658,27 +810,33 @@ function renderPatches(){
     groups[g].forEach(p => {
       const on = !patchDisabled.has(p.id);
       const h = hits[p.id] || 0;
+      const sh = sess[p.id] || 0;
       if(on) enabled++;
       hitTotal += h;
       const stMap = {1: ["ok", "命中"], 2: ["", "已覆盖"], 3: ["muted", "本段未出现"], 4: ["muted", "关闭"]};
       let badge;
-      if(h > 0) badge = `<span class="badge ok">命中 ${h}</span>`;
-      else if(!on) badge = `<span class="badge muted">关闭</span>`;
+      if(h > 0) {
+        badge = `<span class="badge ok" title="累计命中，重启不清零">累计 ${h}</span>` +
+          (sh > 0 ? `<span class="badge" style="margin-left:5px" title="当前进程命中">本次 ${sh}</span>` : "");
+      } else if(!on) badge = `<span class="badge warn">关闭</span>`;
       else {
         const st = (statuses[p.id] || 0);
         const m = stMap[st];
         if(m) badge = `<span class="badge ${m[0]}" ${p.coveredBy ? `title="被 #${p.coveredBy} 覆盖"` : ""}>${m[1]}</span>`;
-        else badge = `<span class="badge">待命</span>`;
+        else badge = `<span class="badge muted">待命</span>`;
       }
       html += `<div class="item"><div class="top">
         <label class="switch" style="transform:scale(.82);transform-origin:left center">
           <input type="checkbox" data-patch="${p.id}" ${on ? "checked" : ""}><span class="slider"></span></label>
         <span class="name">${p.id}. ${esc(p.name)}</span>
-        <span style="margin-left:auto">${badge}</span></div>
+        <span class="badges">${badge}</span></div>
         <div class="detail">${esc(p.desc || "")}</div></div>`;
     });
   });
   $("patchList").innerHTML = html;
+  if($("patchTitle")) $("patchTitle").textContent = `注入 / 清洗补丁（${list.length} 项）`;
+  if($("patchCountTag")) $("patchCountTag").textContent = `${hitRules}/${list.length} 命中`;
+  if($("tabPatchesBtn")) $("tabPatchesBtn").textContent = `清洗 ${list.length}`;
   document.querySelectorAll("[data-patch]").forEach(el => {
     el.addEventListener("change", () => {
       const id = parseInt(el.getAttribute("data-patch"), 10);
@@ -688,8 +846,17 @@ function renderPatches(){
     });
   });
   const scan = (S.hooks && S.hooks.patchScan) || {};
-  $("patchScan").textContent = `注入进程累计扫描 ${scan.messages || 0} 条系统消息 / ${scan.chars || 0} 字符 · 累计命中 ${hitTotal}`;
-  $("tPatches").textContent = `${list.length} 项 · 启用 ${enabled} · 命中 ${hitTotal}`;
+  const msg = scan.messages != null ? scan.messages : (saved.scannedMessages || 0);
+  const chr = scan.chars != null ? scan.chars : (saved.scannedChars || 0);
+  const when = scan.updatedAt || saved.updatedAt || 0;
+  const eta = (S.eta || {});
+  const etaLabel = eta.label || "Eta";
+  $("patchScan").innerHTML = `当前目标 <b>${esc(etaLabel)} ${esc(eta.versionName || "")}</b> · 规则 <b>${list.length}</b> 条 · 启用 <b>${enabled}</b>` +
+    ` · 累计命中 <b>${hitTotal}</b> · 命中规则 <b>${hitRules}/${list.length}</b><br>` +
+    `累计扫描 <b>${msg}</b> 条系统消息 / <b>${chr}</b> 字符` +
+    (when ? ` · 统计更新 ${esc(fmtTime(when))}` : " · 暂无扫描记录") +
+    (saved.moduleVersion ? ` · 记录来自模块 ${esc(saved.moduleVersion)}` : "");
+  if($("tPatches")) $("tPatches").textContent = `${enabled}/${list.length} 启用 · 命中 ${hitTotal}`;
 }
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
@@ -713,48 +880,82 @@ function render(){
 
   $("verBadge").textContent = "v" + (mod.versionName || "-");
 
-  $("tLsp").textContent = lsp.bound ? (lsp.framework || "已连接") : "共享文件模式";
-  $("tLsp").className = "v small " + (lsp.bound ? "ok" : (S.hooks && S.hooks.reportedAt ? "ok" : "warn"));
-  $("tChannel").textContent = lsp.bound ? "LSPosed 服务" : "共享配置文件";
-  $("tChannel").className = "v small " + (S.hooks && S.hooks.reportedAt ? "ok" : "muted");
-  $("tEta").textContent = eta.installed ? ("v" + (eta.versionName || eta.versionCode)) : "未安装";
-  $("tEta").className = "v small " + (eta.installed ? "ok" : "bad");
+  $("tLsp").textContent = lsp.bound ? (lsp.framework || "已连接") : "共享文件";
+  $("tLsp").className = "v small " + (lsp.bound ? "ok" : ((S.hooks && S.hooks.reportedAt) ? "ok" : "warn"));
+  const etaLabel = eta.packageName === "io.github.mangi.eta.coexist" ? "Eta Flat" : "Eta";
+  const tlist = (eta.targets || []).filter(t => t.installed);
+  if(tlist.length > 1){
+    $("targetSwitch").style.display = "";
+    $("targetBtns").innerHTML = tlist.map(t => {
+      return `<button class="${t.selected ? "on" : ""}" data-pkg="${esc(t.packageName)}">` +
+        `${esc(t.label || t.packageName)}</button>`;
+    }).join("");
+    $("targetBtns").querySelectorAll("button").forEach(b => {
+      b.onclick = () => {
+        const r = parse(B.setTarget(b.dataset.pkg));
+        if(!r.ok){ toast("切换失败：" + (r.error || "")); return; }
+        toast("已切换到 " + b.dataset.pkg);
+        refresh();
+      };
+    });
+  } else {
+    $("targetSwitch").style.display = "none";
+  }
+  $("tEta").textContent = eta.installed ? etaLabel : "未安装";
+  $("tEta").className = "hero-name " + (eta.installed ? "" : "bad");
+  $("tEtaSub").textContent = eta.installed ? ("v" + (eta.versionName || eta.versionCode) + " · " + (eta.packageName || "")) : "未检测到应用";
 
   const missingTargets = targets.filter(t=>t.state==="missing").length;
   const installed = hooks.filter(h=>h.state==="installed").length;
   const missing = hooks.filter(h=>h.state==="missing"||h.state==="failed").length;
   const unsupported = hooks.filter(h=>h.state==="unsupported").length;
   if(S.hooks && S.hooks.reportedAt){
-    $("tHooks").textContent = `已装 ${installed} · 缺失 ${missing}` + (unsupported ? ` · 不支持 ${unsupported}` : "");
-    $("tHooks").className = "v small " + (missing ? "warn" : "ok");
+    $("tHooks").textContent = missing ? ("有缺失 " + missing) : "已注入";
+    $("tHooks").className = "state-pill " + (missing ? "warn" : "ok");
   } else {
-    $("tHooks").textContent = "尚未收到注入进程报告";
-    $("tHooks").className = "v small muted";
+    $("tHooks").textContent = "未上报";
+    $("tHooks").className = "state-pill muted";
   }
   const hasUpd = upd.updateAvailable;
   $("tUpdate").textContent = hasUpd ? ("发现 v" + upd.latestVersion) : "已是最新";
   $("tUpdate").className = "v small " + (hasUpd ? "warn" : "ok");
 
+  const kv = (k, v, cls) => `<div class="r"><span class="k">${k}</span><span class="v ${cls || ""}">${v}</span></div>`;
   if(S.hooks && S.hooks.reportedAt){
-    const err = S.hooks.installError ? `<div class="bad small" style="margin-top:6px">安装异常：${esc(S.hooks.installError)}</div>` : "";
-    const vSrc = S.hooks.moduleVersionSource === "fallback"
-      ? `<span class="warn small">（版本号来自编译期常量，非实测）</span>` : "";
-    const wErr = S.hooks.statusWriteError
-      ? `<div class="bad small" style="margin-top:6px">状态文件写入失败：${esc(S.hooks.statusWriteError)}</div>` : "";
-    $("processLine").innerHTML =
-      `进程 <span class="mono">${esc(S.hooks.process)}</span> · pid ${esc(S.hooks.pid)} · ` +
-      `模块 ${esc(S.hooks.moduleVersionName || "?")} (${esc(S.hooks.moduleVersionCode)})${vSrc} · ` +
-      `目标 ${esc(S.hooks.targetVersionName || "?")} (${esc(S.hooks.targetVersionCode)}) · ` +
-      `上下文 ${esc(S.hooks.contextSource || "无")} · 上报 ${esc(fmtTime(S.hooks.reportedAt))}` + err + wErr;
-  } else if(!(S.lsposed && S.lsposed.bound)){
-    $("processLine").innerHTML =
-      `配置与状态通过共享文件同步（不依赖 LSPosed 服务通道）。` +
-      `<div class="small muted" style="margin-top:6px">诊断文件：${esc(S.hookStatusFile || "")}</div>`;
+    const H = S.hooks;
+    let html = "";
+    html += kv("进程", `<span class="mono">${esc(H.process || "-")}</span> · pid ${esc(H.pid || "-")}`);
+    html += kv("目标包", `<span class="mono">${esc(H.targetPackage || H.process || "-")}</span>`);
+    html += kv("目标版本", `${esc(H.targetVersionName || "?")} <span class="muted">(${esc(H.targetVersionCode || 0)})</span>`);
+    const vSrc = H.moduleVersionSource === "fallback" ? ` <span class="warn small">校对</span>` : "";
+    html += kv("模块版本", `${esc(H.moduleVersionName || "?")} <span class="muted">(${esc(H.moduleVersionCode || 0)})</span>${vSrc}`);
+    html += kv("上下文", esc(H.contextSource || "无"));
+    html += kv("最近上报", esc(fmtTime(H.reportedAt)));
+    if(H.installError) html += `<div class="bad small" style="margin-top:8px">安装异常：${esc(H.installError)}</div>`;
+    if(H.statusWriteError) html += `<div class="bad small" style="margin-top:8px">状态文件写入失败：${esc(H.statusWriteError)}</div>`;
+    $("processLine").innerHTML = html;
   } else {
-    $("processLine").innerHTML =
-      `已连接 LSPosed，但尚未收到 Eta 进程上报：请确认作用域已勾选 <span class="mono">io.github.mangi.eta</span>，` +
-      `彻底停止后重开 Eta，再点「向 Eta 请求状态」。` +
-      `<div class="small muted" style="margin-top:6px">也可查看诊断文件 ${esc(S.hookStatusFile || "")} 与同目录 etapurge-hook.log</div>`;
+    const other = S.otherHooks && S.otherHooks.reportedAt
+      ? `<div class="small muted" style="margin-top:8px">另一个包 <span class="mono">${esc(S.otherHooks.process || "")}</span> 最近在 ${esc(fmtTime(S.otherHooks.reportedAt))} 上报，切换后会显示它的数据。</div>` : "";
+    $("processLine").innerHTML = `<div class="empty">
+      <div><b>${esc(etaLabel)}</b> 暂无注入上报</div>
+      <div class="small muted" style="margin-top:4px">请在 LSPosed 作用域勾选 <span class="mono">${esc(eta.packageName || "")}</span>，强停后重开 ${esc(etaLabel)}，再点「向 ${esc(etaLabel)} 请求状态」。</div>
+      ${other}</div>`;
+  }
+  $("diagFiles").textContent = "";
+  const files = S.hookStatusFile || "";
+  if(files){
+    const arr = String(files).split(" | ").filter(Boolean);
+    const pkg = eta.packageName || "";
+    const mine = arr.filter(f => pkg && f.indexOf("/" + pkg + "/") >= 0);
+    const rest = arr.filter(f => mine.indexOf(f) < 0);
+    const row = (f) => `<div class="path">${esc(f)}</div>`;
+    let html = mine.length ? ("<div class='hint small'>当前目标状态文件：</div>" + mine.map(row).join("")) : "";
+    if(rest.length){
+      html += `<details style="margin-top:6px"><summary class="small muted" style="cursor:pointer">其他候选路径（${rest.length}）</summary>` +
+        rest.map(row).join("") + `</details>`;
+    }
+    $("diagFiles").innerHTML = html;
   }
 
   const rt = (lsp.runningTargets || []).map(t => `${t.process}(${t.pid})`).join(" · ");
@@ -762,13 +963,15 @@ function render(){
     ? (rt ? ("运行目标：" + rt) : "配置与状态走共享文件同步")
     : (rt ? ("LSPosed 当前运行目标：" + rt) : "LSPosed 尚未在任何进程加载本模块（检查启用状态与作用域）");
 
+  if($("targetCount")) $("targetCount").textContent = targets.length ? (targets.filter(t=>t.state==="installed").length + "/" + targets.length) : "";
+  if($("hookCount")) $("hookCount").textContent = hooks.length ? (hooks.filter(h=>h.state==="installed").length + "/" + hooks.length) : "";
   $("targetList").innerHTML = targets.length ? targets.map(t => {
     const cls = t.state === "installed" ? "ok" : ((t.state === "missing" || t.state === "unsupported") ? "warn" : "bad");
     const st = t.state === "installed" ? "已定位" : t.state === "missing" ? "未找到" : (t.state === "unsupported" ? "不支持" : esc(t.state));
     return `<div class="item"><div class="top"><span class="name">${esc(t.description || t.id)}</span>
       <span class="badge ${cls}" style="margin-left:auto">${st}</span></div>
       <div class="detail mono">${esc(t.descriptor || t.detail || "")}${t.source ? " · " + esc(t.source) : ""}</div></div>`;
-  }).join("") : `<div class="detail muted">暂无数据</div>`;
+  }).join("") : `<div class="empty">${(S.hooks && S.hooks.reportedAt) ? "该目标没有解析到任何方法" : (eta.installed ? ("<b>" + esc(etaLabel) + "</b> 暂无注入上报，打开应用后点「刷新状态」") : "未检测到 Eta 应用")}</div>`;
 
   $("hookList").innerHTML = hooks.length ? hooks.map(h => {
     const cls = h.state === "installed" ? "ok" : h.state === "unsupported" ? "warn" :
@@ -778,7 +981,7 @@ function render(){
     return `<div class="item"><div class="top"><span class="name">${esc(h.description || h.id)}</span>
       <span class="badge ${cls}" style="margin-left:auto">${st}</span></div>
       ${h.detail ? `<div class="detail">${esc(h.detail)}</div>` : ""}</div>`;
-  }).join("") : `<div class="detail muted">暂无数据</div>`;
+  }).join("") : `<div class="empty">${(S.hooks && S.hooks.reportedAt) ? "该目标没有 Hook 记录" : (eta.installed ? ("<b>" + esc(etaLabel) + "</b> 暂无注入上报") : "未检测到 Eta 应用")}</div>`;
 
   // 表单（用户正在编辑时不被轮询覆盖）
   if(window.__formDirty !== true){
@@ -817,11 +1020,12 @@ function render(){
   }
 
   const up = S.upstream || {};
-  $("tUpstream").textContent = !up.latestVersion ? "未检测"
-    : (up.rulesChanged ? ("v" + up.latestVersion + " · 规则待跟进")
-      : (up.newerVersion ? ("v" + up.latestVersion + " · 规则未变")
-        : ("v" + up.latestVersion + " · 一致")));
-  $("tUpstream").className = "v small " + (up.needsUpdate ? "warn" : (up.latestVersion ? "ok" : "muted"));
+  if(up.appliedVersion){
+    const at = up.appliedAt ? (" · " + new Date(up.appliedAt).toLocaleString()) : "";
+    const add = up.appliedAdded ? (" · 新增 " + up.appliedAdded + " 条") : "";
+    const tot = up.appliedTotal ? (" · 共 " + up.appliedTotal + " 条") : "";
+    $("upNotes").textContent = "已同步上游 " + up.appliedVersion + add + tot + at;
+  }
 
   $("upBase").textContent = "v" + (up.baselineVersion || "-") + " / " + (up.baselinePatchCount || 73) + " 项";
   $("upLatest").textContent = up.latestVersion ? ("v" + up.latestVersion) : "未检测";
@@ -864,8 +1068,10 @@ function renderBackups(list){
     btn.onclick = () => {
       if(!confirm("回滚到备份 " + btn.getAttribute("data-restore") + "？当前配置会被覆盖。")) return;
       const r = parse(B.restoreBackup(btn.getAttribute("data-restore")));
-      toast(r.ok ? "已回滚" + (r.rulesRestored ? "，规则已恢复" : "") + (r.pushed ? "并推送到 LSPosed" : "（LSPosed 未连接）") :
-        ("回滚失败：" + (r.error || "")));
+      if(!r.ok){ toast("回滚失败：" + (r.error || "")); return; }
+      if(r.pushed) toast("已回滚" + (r.rulesRestored ? "，规则已恢复" : "") + "并推送到 LSPosed");
+      else if(r.file) toast("已回滚" + (r.rulesRestored ? "，规则已恢复" : "") + "，已写入共享配置（重启 Eta 后生效）");
+      else toast("已回滚" + (r.rulesRestored ? "，规则已恢复" : "") + "，共享配置写入失败，请检查存储权限");
       refresh();
     };
   });
@@ -933,14 +1139,23 @@ document.querySelectorAll("nav button").forEach(b => {
   b.onclick = () => activateTab(b.getAttribute("data-tab"));
 });
 
-$("btnRefresh").onclick = () => { B.refreshHookStatus(); refresh(); toast("已刷新"); };
+$("btnRefresh").onclick = () => {
+  const b = $("btnRefresh");
+  if(b.classList.contains("spin")) return;
+  b.classList.add("spin");
+  refresh();
+  runAsync("refreshStatus", (hr) => {
+    b.classList.remove("spin");
+    if(hr && hr.hooks && S){ S.hooks = hr.hooks; render(); }
+    toast("已刷新");
+  }, {timeoutMs: 12000, interval: 250});
+};
 
 function runCheckAll(){
   const btn = $("btnCheckAll");
   btn.disabled = true;
-  $("checkAllLine").textContent = "正在检测模块与上游规则…";
-  setTimeout(() => {
-    const r = parse(B.checkAllUpdates());
+  $("checkAllLine").textContent = "正在后台检测模块与上游规则…";
+  runAsync("checkAll", (r) => {
     btn.disabled = false;
     if(!r.ok){ $("checkAllLine").textContent = "检测失败：" + (r.error || ""); toast("检测失败"); return; }
     const m = r.module || {}, u = r.upstream || {};
@@ -958,7 +1173,7 @@ function runCheckAll(){
     $("checkAllLine").innerHTML = lines.map(x => esc(x)).join("<br>");
     toast(r.summary || "检测完成");
     refresh();
-  }, 30);
+  }, {timeoutMs: 60000});
 }
 
 $("btnCheckAll").onclick = runCheckAll;
@@ -967,16 +1182,31 @@ $("btnCheckUpstream").onclick = () => {
   saveUpdatePrefs();
   const btn = $("btnCheckUpstream");
   btn.disabled = true;
-  toast("正在检测上游规则…");
-  setTimeout(() => {
-    const r = parse(B.checkUpstream());
+  toast("正在后台检测上游规则…");
+  runAsync("checkUpstream", (r) => {
     btn.disabled = false;
     if(!r.ok){ toast("检测失败：" + (r.error || "")); return; }
     toast(r.needsUpdate
       ? ("上游有更新：v" + (r.version || "?") + (r.rulesChanged ? "（规则已变更）" : ""))
       : "上游规则与基线一致");
     refresh();
-  }, 30);
+  }, {timeoutMs: 60000});
+};
+
+$("btnApplyUpstream").onclick = () => {
+  const up = (S && S.upstream) || {};
+  const ver = up.latestVersion || up.appliedVersion || "最新";
+  if(!confirm("将下载上游 dsh-purge " + ver + " 的规则并替换本地规则包（先自动备份当前规则）。继续？")) return;
+  const btn = $("btnApplyUpstream");
+  btn.disabled = true;
+  toast("正在后台同步上游规则…");
+  runAsync("applyUpstream", (r, st) => {
+    btn.disabled = false;
+    if(!r.ok){ toast("同步失败：" + (r.error || "")); return; }
+    const sec = st && st.elapsedMs ? ("（" + (Math.round(st.elapsedMs / 100) / 10) + "s）") : "";
+    toast((r.summary || "上游规则已同步") + sec);
+    refresh();
+  }, {timeoutMs: 120000});
 };
 
 $("btnOpenUpstream").onclick = () => {
@@ -1063,29 +1293,26 @@ $("btnSaveUpdate").onclick = () => {
 
 $("btnCheck").onclick = () => {
   saveUpdatePrefs();   // 先把仓库/间隔等输入落盘，避免“输入了但没保存”
-  $("btnCheck").disabled = true; toast("正在检查更新…");
-  setTimeout(() => {
-    const r = parse(B.checkUpdate());
+  $("btnCheck").disabled = true; toast("正在后台检查更新…");
+  runAsync("checkUpdate", (r) => {
     $("btnCheck").disabled = false;
     if(!r.ok){ toast("检查失败：" + (r.error || "")); return; }
     toast(r.updateAvailable ? ("发现新版本 v" + r.latestVersion) : "已是最新版本");
     refresh();
-  }, 30);
+  }, {timeoutMs: 60000});
 };
 function runInstall(btn){
   const b = btn || $("btnInstall");
   if(b) b.disabled = true;
-  toast("正在下载并校验…");
-  setTimeout(() => {
-    const r = parse(B.installUpdate());
+  toast("正在后台下载并校验…");
+  runAsync("installUpdate", (r) => {
     if(b) b.disabled = false;
     toast(r.ok ? (r.message || "已提交安装") : (r.error || "安装失败"));
     refresh();
-  }, 30);
+  }, {timeoutMs: 180000});
 }
 
 $("btnInstall").onclick = () => runInstall($("btnInstall"));
-$("btnPreviewUpd").onclick = () => previewUpdateDialog();
 
 $("btnPatchAll").onclick = () => {
   patchDisabled = new Set();
@@ -1100,6 +1327,13 @@ $("btnPatchNone").onclick = () => {
   renderPatches();
   toast("已全关 56 项，记得保存");
 };
+$("btnPatchReset").onclick = () => {
+  if(!confirm("清零累计命中统计（不影响规则开关）？")) return;
+  const r = parse(B.resetPatchStats());
+  toast(r.ok ? "已请求清零，Eta 下次请求时生效" : ("清零失败：" + (r.error || "")));
+  setTimeout(refresh, 300);
+};
+
 $("btnPatchSave").onclick = () => {
   const r = parse(B.saveConfig(JSON.stringify(collectConfig())));
   toast(r.ok ? ("补丁已保存" + (r.pushed ? "并推送到 LSPosed"
@@ -1127,10 +1361,14 @@ window.onHookStatus = () => refresh();
 refresh();
 try {
   updateStorageLine(B.hasAllFilesAccess && B.hasAllFilesAccess());
-  const hr = parse(B.refreshHookStatus());
-  if(hr && hr.hooks){ S.hooks = hr.hooks; render(); }
-  updateStorageLine(hr && hr.storageAccess);
 } catch(e) { toast("JS 桥不可用：" + e); }
+// 启动时的跨进程状态拉取放到后台，避免打开页面先卡 1–2 秒
+if(B.startAsync){
+  runAsync("refreshStatus", (hr) => {
+    if(hr && hr.hooks && S){ S.hooks = hr.hooks; render(); }
+    if(hr) updateStorageLine(hr.storageAccess);
+  }, {timeoutMs: 15000, interval: 250});
+}
 /* 轮询：页面不可见或正在滚动/触摸时跳过，避免与用户操作抢占 JS 线程。
    B.state() 是跨进程同步调用，密集触发会让点击明显变卡。 */
 let __lastTouch = 0;

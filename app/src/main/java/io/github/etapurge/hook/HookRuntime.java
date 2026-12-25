@@ -48,6 +48,7 @@ public final class HookRuntime {
     private static volatile ClassLoader targetLoader;
     private static volatile Context hostContext;
     private static volatile String processName = "";
+    private static volatile String targetPackage = io.github.etapurge.PurgeConfig.TARGET_PACKAGE;
     private static volatile boolean receiverRegistered;
     private static volatile long startedAt = System.currentTimeMillis();
     private static volatile boolean moduleLoadedFlag;
@@ -65,9 +66,14 @@ public final class HookRuntime {
     /** 模块自有目录：应用外部目录，无需额外权限，Eta 有全盘访问可读。 */
     public static final String SHARED_ROOT = "/sdcard/Android/data/io.github.etapurge/files";
     public static final String SHARED_ROOT_ALT = "/storage/emulated/0/Android/data/io.github.etapurge/files";
-    /** 目标应用（Eta）的外部目录：注入进程在这里有写权限，状态实际落盘于此。 */
-    public static final String TARGET_FILES_DIR = "/sdcard/Android/data/io.github.mangi.eta/files";
-    public static final String TARGET_FILES_DIR_ALT = "/storage/emulated/0/Android/data/io.github.mangi.eta/files";
+    /** 目标应用（Eta / eta-flat）的外部目录：注入进程在这里有写权限，状态实际落盘于此。 */
+    public static String targetFilesDir() {
+        return PurgeConfig.targetFilesDir(targetPackage());
+    }
+
+    public static String targetFilesDirAlt() {
+        return PurgeConfig.targetFilesDirAlt(targetPackage());
+    }
     /** 旧目录 1：sdcard 根下包名目录（迁移来源，只读兼容）。 */
     public static final String LEGACY_ROOT = "/sdcard/io.github.etapurge";
     /** 旧目录 2：Download/DSH-Go（更早版本）。 */
@@ -95,8 +101,10 @@ public final class HookRuntime {
             }
         } catch (Throwable ignored) {
         }
-        out.add(TARGET_FILES_DIR);
-        out.add(TARGET_FILES_DIR_ALT);
+        for (String pkg : PurgeConfig.TARGET_PACKAGES) {
+            out.add(PurgeConfig.targetFilesDir(pkg));
+            out.add(PurgeConfig.targetFilesDirAlt(pkg));
+        }
         out.add(SHARED_ROOT);
         out.add(SHARED_ROOT_ALT);
         out.add(LEGACY_ROOT);
@@ -444,27 +452,70 @@ public final class HookRuntime {
             String v = info.metaData.getString("etapurge.versionName");
             if (v != null) return v;
         }
-        try {
-            Context c = hostContext;
-            if (c != null) {
-                PackageInfo pi = c.getPackageManager().getPackageInfo(PurgeConfig.TARGET_PACKAGE, 0);
-                return pi.versionName == null ? "" : pi.versionName;
-            }
-        } catch (Throwable ignored) {
-        }
-        return "";
+        PackageInfo pi = targetPackageInfo();
+        if (pi == null) return "";
+        return pi.versionName == null ? "" : pi.versionName;
     }
 
     public static long targetVersionCode() {
+        PackageInfo pi = targetPackageInfo();
+        return pi == null ? 0L : pi.getLongVersionCode();
+    }
+
+    private static volatile android.content.pm.PackageManager systemPm;
+    private static volatile long targetInfoFetchedAt;
+    private static volatile PackageInfo targetInfoCache;
+
+    /**
+     * 目标包信息：优先宿主 Context，其次 ActivityThread.getSystemContext() 的系统 PackageManager。
+     * 注入早期拿不到 Application 时也能读到版本，状态页不再显示空版本。
+     */
+    private static PackageInfo targetPackageInfo() {
+        long now = System.currentTimeMillis();
+        PackageInfo cached = targetInfoCache;
+        if (cached != null && now - targetInfoFetchedAt < 5000L) return cached;
+        android.content.pm.PackageManager pm = null;
         try {
             Context c = hostContext;
-            if (c != null) {
-                PackageInfo pi = c.getPackageManager().getPackageInfo(PurgeConfig.TARGET_PACKAGE, 0);
-                return pi.getLongVersionCode();
-            }
+            if (c != null) pm = c.getPackageManager();
         } catch (Throwable ignored) {
         }
-        return 0L;
+        if (pm == null) pm = systemPackageManager();
+        if (pm == null) return cached;
+        try {
+            PackageInfo pi = pm.getPackageInfo(targetPackage(), 0);
+            targetInfoCache = pi;
+            targetInfoFetchedAt = now;
+            return pi;
+        } catch (Throwable ignored) {
+            return cached;
+        }
+    }
+
+    private static android.content.pm.PackageManager systemPackageManager() {
+        android.content.pm.PackageManager pm = systemPm;
+        if (pm != null) return pm;
+        try {
+            HiddenApiBypass.addHiddenApiExemptions("Landroid/app/ActivityThread;");
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Method current = at.getDeclaredMethod("currentActivityThread");
+            current.setAccessible(true);
+            Object thread = current.invoke(null);
+            if (thread == null) return null;
+            Method getSys = at.getDeclaredMethod("getSystemContext");
+            getSys.setAccessible(true);
+            Object sys = getSys.invoke(thread);
+            if (sys instanceof Context) {
+                pm = ((Context) sys).getPackageManager();
+                systemPm = pm;
+            }
+        } catch (Throwable t) {
+            log(Log.WARN, "system PackageManager unavailable", t);
+        }
+        return pm;
     }
 
     public static void log(int priority, String message, Throwable t) {
@@ -507,6 +558,8 @@ public final class HookRuntime {
             o.put("contextSource", contextSource);
             o.put("moduleVersionName", moduleVersionName());
             o.put("moduleVersionCode", moduleVersionCode());
+            o.put("targetPackage", targetPackage());
+            o.put("coexist", isCoexistTarget());
             o.put("targetVersionName", targetVersionName());
             o.put("targetVersionCode", targetVersionCode());
             o.put("startedAt", startedAt);
@@ -646,10 +699,26 @@ public final class HookRuntime {
         }
     }
 
+    /** 记录本次注入的实际目标包（原版 Eta 或二改版 eta-flat）。 */
+    public static void setTargetPackage(String pkg) {
+        if (PurgeConfig.isTargetPackage(pkg)) targetPackage = PurgeConfig.basePackage(pkg);
+    }
+
+    /** 当前注入的目标包名；未注入时返回首个受支持包。 */
+    public static String targetPackage() {
+        String fromProcess = PurgeConfig.basePackage(processName);
+        if (PurgeConfig.isTargetPackage(fromProcess)) return fromProcess;
+        return targetPackage;
+    }
+
+    /** 当前目标是否为二改版共存包。 */
+    public static boolean isCoexistTarget() {
+        return PurgeConfig.TARGET_PACKAGE_COEXIST.equals(targetPackage());
+    }
+
     /** 当前注入进程是否为目标主进程（非 :voice / :recognition 等辅助进程）。 */
     public static boolean isMainProcess() {
-        String p = processName;
-        return p != null && p.equals(PurgeConfig.TARGET_PACKAGE);
+        return PurgeConfig.isTargetMainProcess(processName);
     }
 
     /** 最近一次状态落盘失败原因；空字符串表示成功。 */
@@ -703,7 +772,7 @@ public final class HookRuntime {
             b.append("python3 -c \"import androguard\" 2>/dev/null || pip install --quiet androguard\n");
             b.append("python3 \"$SCRIPT\" \"$APK\" --out \"$OUT\" || exit 1\n");
             b.append("echo \"已写入 $OUT\"\n");
-            b.append("am force-stop io.github.mangi.eta 2>/dev/null || true\n");
+            b.append("am force-stop ").append(targetPackage()).append(" 2>/dev/null || true\n");
             b.append("echo \"请重新打开 Eta，然后查看 hook-status.json 的 source 是否为 override\"\n");
             try (FileOutputStream os = new FileOutputStream(sh)) {
                 os.write(b.toString().getBytes(StandardCharsets.UTF_8));

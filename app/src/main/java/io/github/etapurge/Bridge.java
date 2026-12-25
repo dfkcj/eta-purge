@@ -62,14 +62,56 @@ public class Bridge {
 
         try {
             JSONObject eta = new JSONObject();
+            String pkg = selectedTarget();
             PackageInfo etaInfo = null;
             try {
-                etaInfo = ctx.getPackageManager().getPackageInfo(PurgeConfig.TARGET_PACKAGE, 0);
+                etaInfo = ctx.getPackageManager().getPackageInfo(pkg, 0);
             } catch (Throwable ignored) {
             }
+            eta.put("packageName", pkg);
+            eta.put("label", PurgeConfig.TARGET_PACKAGE_COEXIST.equals(pkg) ? "Eta Flat" : "Eta");
             eta.put("installed", etaInfo != null);
             eta.put("versionName", etaInfo == null ? "" : String.valueOf(etaInfo.versionName));
             eta.put("versionCode", etaInfo == null ? 0L : etaInfo.getLongVersionCode());
+            org.json.JSONArray targets = new org.json.JSONArray();
+            for (String p : PurgeConfig.TARGET_PACKAGES) {
+                JSONObject t = new JSONObject();
+                boolean installed = false;
+                String vn = "";
+                long vc = 0L;
+                try {
+                    PackageInfo pi = ctx.getPackageManager().getPackageInfo(p, 0);
+                    installed = true;
+                    vn = String.valueOf(pi.versionName);
+                    vc = pi.getLongVersionCode();
+                } catch (Throwable ignored) {
+                }
+                t.put("packageName", p);
+                t.put("installed", installed);
+                t.put("versionName", vn);
+                t.put("versionCode", vc);
+                t.put("coexist", PurgeConfig.TARGET_PACKAGE_COEXIST.equals(p));
+                t.put("label", PurgeConfig.TARGET_PACKAGE_COEXIST.equals(p) ? "Eta Flat" : "Eta");
+                long reported = 0L;
+                String rp = "";
+                JSONObject rs = statusForTarget(p);
+                if (rs != null) {
+                    reported = rs.optLong("reportedAt", 0L);
+                    rp = rs.optString("process", "");
+                }
+                if (reported == 0L) {
+                    for (String dir : new String[]{PurgeConfig.targetFilesDir(p),
+                            PurgeConfig.targetFilesDirAlt(p)}) {
+                        File f = new File(dir, "hook-status.json");
+                        if (f.exists()) reported = Math.max(reported, f.lastModified());
+                    }
+                }
+                t.put("reportedAt", reported);
+                t.put("reportedProcess", rp);
+                t.put("selected", p.equals(pkg));
+                targets.put(t);
+            }
+            eta.put("targets", targets);
             out.put("eta", eta);
         } catch (Throwable ignored) {
         }
@@ -78,6 +120,7 @@ public class Bridge {
         try { out.put("config", ConfigSync.snapshot(ctx)); } catch (Throwable ignored) { }
         try { out.put("patches", PatchTable.toJson()); } catch (Throwable ignored) { }
         try { out.put("patchCount", PatchTable.items().size()); } catch (Throwable ignored) { }
+        try { out.put("patchStats", patchStats(selectedTarget())); } catch (Throwable ignored) { }
         try { out.put("update", updateJson()); } catch (Throwable ignored) { }
         try { out.put("upstream", UpstreamManager.status(ctx)); } catch (Throwable ignored) { }
         try { out.put("etaChange", UpdateManager.etaChange(ctx)); } catch (Throwable ignored) { }
@@ -85,23 +128,24 @@ public class Bridge {
 
         try {
             SharedPreferences st = ctx.getSharedPreferences(PurgeConfig.PREFS_STATUS, Context.MODE_PRIVATE);
-            String latest = null;
-            try {
-                Object raw = st.getAll().get("latest");
-                latest = raw instanceof String ? (String) raw : null;
-            } catch (Throwable ignored) {
-            }
-            JSONObject hooks = new JSONObject();
-            if (latest != null && !latest.isEmpty()) {
-                try {
-                    hooks = new JSONObject(latest);
-                } catch (Throwable ignored) {
-                }
-            }
+            String selPkg = selectedTarget();
+            // 1) 该目标自己的缓存（切回目标时不再空白）
+            JSONObject hooks = cachedStatusFor(selPkg);
+            if (hooks == null) hooks = new JSONObject();
+            // 2) 文件里更新的那份（仍须属于当前目标）
             JSONObject fileStatus = readStatusFile();
-            if (fileStatus != null && fileStatus.optLong("reportedAt", 0L) > hooks.optLong("reportedAt", 0L)) {
+            if (fileStatus != null && statusMatches(fileStatus, selPkg)
+                    && fileStatus.optLong("reportedAt", 0L) >= hooks.optLong("reportedAt", 0L)) {
                 hooks = fileStatus;
                 storeStatus(fileStatus.toString());
+            }
+            // 3) 若手里仍不是当前目标的状态，放到 otherHooks 提示，不串台显示
+            if (hooks.length() > 0 && !statusMatches(hooks, selPkg)) {
+                out.put("otherHooks", hooks);
+                hooks = new JSONObject();
+            } else if (hooks.length() == 0) {
+                JSONObject latestAny = cachedStatusFor(null);
+                if (latestAny != null && !statusMatches(latestAny, selPkg)) out.put("otherHooks", latestAny);
             }
             out.put("hooks", hooks);
             out.put("hooksAt", st.getLong("latestAt", 0L));
@@ -397,6 +441,103 @@ public class Bridge {
         return out.toString();
     }
 
+    /* ---------- 后台任务：网络检测/下载放到工作线程，避免阻塞 WebView 桥 ---------- */
+
+    private final java.util.concurrent.ExecutorService bgExecutor =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.Map<String, JSONObject> bgState =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 启动一个后台任务；action = dialog / checkAll / checkUpstream / applyUpstream。 */
+    @JavascriptInterface
+    public String startAsync(String action) {
+        JSONObject o = new JSONObject();
+        try {
+            if (action == null) action = "";
+            final String act = action;
+            JSONObject prev = bgState.get(act);
+            if (prev != null && prev.optBoolean("running", false)) {
+                o.put("ok", true);
+                o.put("running", true);
+                o.put("busy", true);
+                return o.toString();
+            }
+            JSONObject st = new JSONObject();
+            st.put("running", true);
+            st.put("done", false);
+            st.put("startedAt", System.currentTimeMillis());
+            bgState.put(act, st);
+            bgExecutor.submit(() -> {
+                String result;
+                long t0 = System.currentTimeMillis();
+                try {
+                    switch (act) {
+                        case "dialog": result = checkUpdateDialog(); break;
+                        case "checkAll": result = checkAllUpdates(); break;
+                        case "checkUpstream": result = checkUpstream(); break;
+                        case "applyUpstream": result = applyUpstream(); break;
+                        case "checkUpdate": result = checkUpdate(); break;
+                        case "installUpdate": result = installUpdate(); break;
+                        case "refreshStatus": result = refreshHookStatus(); break;
+                        default: result = "{\"ok\":false,\"error\":\"unknown action\"}";
+                    }
+                } catch (Throwable t) {
+                    result = "{\"ok\":false,\"error\":\""
+                            + t.getClass().getSimpleName() + "\"}";
+                }
+                JSONObject done = new JSONObject();
+                try {
+                    done.put("running", false);
+                    done.put("done", true);
+                    done.put("result", result);
+                    done.put("elapsedMs", System.currentTimeMillis() - t0);
+                    done.put("finishedAt", System.currentTimeMillis());
+                } catch (Throwable ignored) {
+                }
+                bgState.put(act, done);
+            });
+            o.put("ok", true);
+            o.put("running", true);
+            o.put("busy", false);
+        } catch (Throwable t) {
+            try {
+                o.put("ok", false);
+                o.put("error", t.getClass().getSimpleName() + ": " + t.getMessage());
+            } catch (Throwable ignored) {
+            }
+        }
+        return o.toString();
+    }
+
+    /** 查询后台任务状态；未启动过返回 running=false, done=false。 */
+    @JavascriptInterface
+    public String asyncState(String action) {
+        JSONObject o = new JSONObject();
+        try {
+            JSONObject st = bgState.get(action == null ? "" : action);
+            if (st == null) {
+                o.put("running", false);
+                o.put("done", false);
+            } else {
+                o.put("running", st.optBoolean("running", false));
+                o.put("done", st.optBoolean("done", false));
+                if (st.has("result")) o.put("result", st.optString("result", ""));
+                if (st.has("elapsedMs")) o.put("elapsedMs", st.optLong("elapsedMs", 0L));
+            }
+        } catch (Throwable t) {
+            try {
+                o.put("error", String.valueOf(t.getMessage()));
+            } catch (Throwable ignored) {
+            }
+        }
+        return o.toString();
+    }
+
+    @JavascriptInterface
+    public String applyUpstream() {
+        return UpstreamManager.apply(ctx).toString();
+    }
+
     @JavascriptInterface
     public String checkUpstream() {
         return UpstreamManager.check(ctx).toString();
@@ -456,23 +597,27 @@ public class Bridge {
                     latch.countDown();
                 }
             };
-            Intent ordered = new Intent(PurgeConfig.ACTION_REQUEST_STATUS);
-            ordered.setPackage(PurgeConfig.TARGET_PACKAGE);
-            ordered.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-            try {
-                ctx.sendOrderedBroadcast(ordered, null, resultReceiver,
-                        new Handler(Looper.getMainLooper()), Activity.RESULT_CANCELED, null, null);
-            } catch (Throwable ignored) {
+            for (String target : PurgeConfig.TARGET_PACKAGES) {
+                Intent ordered = new Intent(PurgeConfig.ACTION_REQUEST_STATUS);
+                ordered.setPackage(target);
+                ordered.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+                try {
+                    ctx.sendOrderedBroadcast(ordered, null, resultReceiver,
+                            new Handler(Looper.getMainLooper()), Activity.RESULT_CANCELED, null, null);
+                } catch (Throwable ignored) {
+                }
             }
             latch.await(900, TimeUnit.MILLISECONDS);
 
             // 兼容非有序接收器：再发一条普通广播，让 Hook 进程写文件
-            try {
-                Intent plain = new Intent(PurgeConfig.ACTION_REQUEST_STATUS);
-                plain.setPackage(PurgeConfig.TARGET_PACKAGE);
-                plain.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-                ctx.sendBroadcast(plain);
-            } catch (Throwable ignored) {
+            for (String target : PurgeConfig.TARGET_PACKAGES) {
+                try {
+                    Intent plain = new Intent(PurgeConfig.ACTION_REQUEST_STATUS);
+                    plain.setPackage(target);
+                    plain.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+                    ctx.sendBroadcast(plain);
+                } catch (Throwable ignored) {
+                }
             }
 
             JSONObject got = null;
@@ -504,10 +649,13 @@ public class Bridge {
                 }
             }
 
+            String selPkg2 = selectedTarget();
+            if (got != null && !statusMatches(got, selPkg2)) got = null;
             boolean fresh = false;
             long ageMs = -1;
             if (got == null) {
-                got = cachedStatus();
+                JSONObject c = cachedStatus();
+                if (c != null && statusMatches(c, selPkg2)) got = c;
                 source = got == null ? "" : "cache";
             }
             if (got != null) {
@@ -542,6 +690,15 @@ public class Bridge {
     }
 
     private File newestStatusFile() {
+        // 用户显式选了目标时，优先读该目标的状态；没有文件再回退“最新的那份”
+        try {
+            String sel = selectedTarget();
+            for (File f : statusFiles()) {
+                String path = f.getAbsolutePath();
+                if (path.contains("/" + sel + "/") && f.canRead()) return f;
+            }
+        } catch (Throwable ignored) {
+        }
         File best = null;
         for (File f : statusFiles()) {
             try {
@@ -601,9 +758,179 @@ public class Bridge {
         return o.toString();
     }
 
+    /** 状态 JSON 是否属于指定目标包（老格式没有 targetPackage 时按 process 推断）。 */
+    private boolean statusMatches(JSONObject st, String pkg) {
+        if (st == null) return false;
+        String p = st.optString("targetPackage", "");
+        if (p.isEmpty()) p = st.optString("process", "");
+        p = PurgeConfig.basePackage(p);
+        return p.isEmpty() || p.equals(pkg);
+    }
+
+    /** 读取某目标包的状态 JSON（按候选目录顺序找第一份可读的）。 */
+    private JSONObject statusForTarget(String pkg) {
+        for (File f : statusFiles()) {
+            try {
+                if (!f.getAbsolutePath().contains("/" + pkg + "/")) continue;
+                if (!f.canRead()) continue;
+                try (FileInputStream in = new FileInputStream(f)) {
+                    byte[] buf = new byte[(int) Math.min(f.length(), 256 * 1024)];
+                    int off = 0, n;
+                    while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) off += n;
+                    return new JSONObject(new String(buf, 0, off, StandardCharsets.UTF_8));
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    /** 读取某目标包累计的清洗命中统计（patch-stats-<pkg>.json）。 */
+    private JSONObject patchStats(String pkg) {
+        String name = "patch-stats-" + pkg + ".json";
+        java.util.List<File> files = new java.util.ArrayList<>();
+        files.add(new File(PurgeConfig.targetFilesDir(pkg), name));
+        files.add(new File(PurgeConfig.targetFilesDirAlt(pkg), name));
+        files.add(new File("/sdcard/Android/data/io.github.etapurge/files", name));
+        files.add(new File("/storage/emulated/0/Android/data/io.github.etapurge/files", name));
+        files.add(new File("/sdcard/io.github.etapurge", name));
+        files.add(new File("/sdcard/Download/DSH-Go", name));
+        File ext = ctx.getExternalFilesDir(null);
+        if (ext != null) files.add(new File(ext, name));
+        File best = null;
+        for (File f : files) {
+            try {
+                if (!f.canRead()) continue;
+                if (best == null || f.lastModified() > best.lastModified()) best = f;
+            } catch (Throwable ignored) {
+            }
+        }
+        if (best == null) return null;
+        try (FileInputStream in = new FileInputStream(best)) {
+            byte[] buf = new byte[(int) Math.min(best.length(), 512 * 1024)];
+            int off = 0, n;
+            while (off < buf.length && (n = in.read(buf, off, buf.length - off)) > 0) off += n;
+            JSONObject o = new JSONObject(new String(buf, 0, off, StandardCharsets.UTF_8));
+            o.put("file", best.getAbsolutePath());
+            return o;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    @JavascriptInterface
+    public String resetPatchStats() {
+        JSONObject o = new JSONObject();
+        try {
+            long now = System.currentTimeMillis();
+            ctx.getSharedPreferences(PurgeConfig.PREFS_LOCAL, Context.MODE_PRIVATE)
+                    .edit().putLong(PurgeConfig.KEY_PATCH_STATS_RESET, now).apply();
+            try {
+                ConfigSync.pushAll(ctx);
+            } catch (Throwable ignored) {
+            }
+            o.put("ok", true);
+            o.put("at", now);
+            o.put("note", "已请求清零；Eta 下一次请求时生效");
+        } catch (Throwable t) {
+            try {
+                o.put("ok", false);
+                o.put("error", String.valueOf(t.getMessage()));
+            } catch (Throwable ignored) {
+            }
+        }
+        return o.toString();
+    }
+
+    /** 用户在 UI 里选中的目标包；未选或已卸载时回退自动判断。 */
+    private String selectedTarget() {
+        String want = null;
+        try {
+            want = ctx.getSharedPreferences(PurgeConfig.PREFS_LOCAL, Context.MODE_PRIVATE)
+                    .getString(PurgeConfig.KEY_TARGET_PACKAGE, null);
+        } catch (Throwable ignored) {
+        }
+        if (want != null && PurgeConfig.isTargetPackage(want) && installed(want)) return want;
+        return preferredTarget();
+    }
+
+    private boolean installed(String pkg) {
+        try {
+            ctx.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public String setTarget(String pkg) {
+        JSONObject o = new JSONObject();
+        try {
+            if (!PurgeConfig.isTargetPackage(pkg)) throw new IllegalArgumentException("不在支持列表");
+            if (!installed(pkg)) throw new IllegalStateException("未安装 " + pkg);
+            ctx.getSharedPreferences(PurgeConfig.PREFS_LOCAL, Context.MODE_PRIVATE)
+                    .edit().putString(PurgeConfig.KEY_TARGET_PACKAGE, pkg).apply();
+            o.put("ok", true);
+            o.put("target", pkg);
+        } catch (Throwable t) {
+            try {
+                o.put("ok", false);
+                o.put("error", String.valueOf(t.getMessage()));
+            } catch (Throwable ignored) {
+            }
+        }
+        return o.toString();
+    }
+
+    /** 优先展示的目标包：已安装 + 状态最新；都没装时回退原版包名。 */
+    private String preferredTarget() {
+        String best = null;
+        long bestAt = -1L;
+        for (String pkg : PurgeConfig.TARGET_PACKAGES) {
+            try {
+                ctx.getPackageManager().getPackageInfo(pkg, 0);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (best == null) best = pkg;
+            for (String dir : new String[]{PurgeConfig.targetFilesDir(pkg),
+                    PurgeConfig.targetFilesDirAlt(pkg)}) {
+                long at = new File(dir, "hook-status.json").lastModified();
+                if (at > bestAt) {
+                    bestAt = at;
+                    best = pkg;
+                }
+            }
+        }
+        return best == null ? PurgeConfig.TARGET_PACKAGE : best;
+    }
+
     private void storeStatus(String json) {
-        ctx.getSharedPreferences(PurgeConfig.PREFS_STATUS, Context.MODE_PRIVATE)
-                .edit().putString("latest", json).putLong("latestAt", System.currentTimeMillis()).apply();
+        SharedPreferences.Editor ed = ctx.getSharedPreferences(PurgeConfig.PREFS_STATUS, Context.MODE_PRIVATE)
+                .edit().putString("latest", json).putLong("latestAt", System.currentTimeMillis());
+        try {
+            JSONObject o = new JSONObject(json);
+            String pkg = PurgeConfig.basePackage(o.optString("targetPackage", o.optString("process", "")));
+            if (PurgeConfig.isTargetPackage(pkg)) ed.putString("latest:" + pkg, json);
+        } catch (Throwable ignored) {
+        }
+        ed.apply();
+    }
+
+    /** 缓存的最近状态：传 null 取全局最新，传包名取该目标最近一次。 */
+    private JSONObject cachedStatusFor(String pkg) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(PurgeConfig.PREFS_STATUS, Context.MODE_PRIVATE);
+            if (pkg != null) {
+                String s = sp.getString("latest:" + pkg, "");
+                if (s != null && !s.isEmpty()) return new JSONObject(s);
+            }
+            String latest = sp.getString("latest", "");
+            return (latest == null || latest.isEmpty()) ? null : new JSONObject(latest);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /**
@@ -615,8 +942,10 @@ public class Bridge {
      */
     private java.util.List<File> statusFiles() {
         java.util.List<File> list = new java.util.ArrayList<>();
-        list.add(new File("/sdcard/Android/data/io.github.mangi.eta/files/hook-status.json"));
-        list.add(new File("/storage/emulated/0/Android/data/io.github.mangi.eta/files/hook-status.json"));
+        for (String pkg : PurgeConfig.TARGET_PACKAGES) {
+            list.add(new File(PurgeConfig.targetFilesDir(pkg), "hook-status.json"));
+            list.add(new File(PurgeConfig.targetFilesDirAlt(pkg), "hook-status.json"));
+        }
         list.add(new File("/sdcard/Android/data/io.github.etapurge/files/hook-status.json"));
         list.add(new File("/storage/emulated/0/Android/data/io.github.etapurge/files/hook-status.json"));
         list.add(new File("/sdcard/io.github.etapurge/hook-status.json"));
@@ -653,7 +982,7 @@ public class Bridge {
     @JavascriptInterface
     public String openEta() {
         try {
-            Intent i = ctx.getPackageManager().getLaunchIntentForPackage(PurgeConfig.TARGET_PACKAGE);
+            Intent i = ctx.getPackageManager().getLaunchIntentForPackage(selectedTarget());
             if (i == null) {
                 JSONObject o = new JSONObject();
                 o.put("ok", false);
@@ -672,7 +1001,7 @@ public class Bridge {
     public String etaAppInfo() {
         JSONObject o = new JSONObject();
         try {
-            ApplicationInfo info = ctx.getPackageManager().getApplicationInfo(PurgeConfig.TARGET_PACKAGE, 0);
+            ApplicationInfo info = ctx.getPackageManager().getApplicationInfo(selectedTarget(), 0);
             o.put("ok", true);
             o.put("dataDir", info.dataDir == null ? "" : info.dataDir);
         } catch (Throwable t) {

@@ -23,6 +23,8 @@ public final class RuleStore {
             // 这里必须把该目录排在前面，否则永远命中模块目录里的旧快照。
             "/sdcard/Android/data/io.github.mangi.eta/files",
             "/storage/emulated/0/Android/data/io.github.mangi.eta/files",
+            "/sdcard/Android/data/io.github.mangi.eta.coexist/files",
+            "/storage/emulated/0/Android/data/io.github.mangi.eta.coexist/files",
             ConfigSync.SHARED_CONFIG_DIR,
             ConfigSync.SHARED_CONFIG_DIR_ALT,
             "/sdcard/io.github.etapurge",

@@ -32,6 +32,11 @@ public final class HookInstaller {
 
         HookRuntime.recordHook("eta.packageReady", "core", "Eta 进程收到 PackageReady",
                 HookRuntime.STATE_INSTALLED, "process=" + processName);
+        // 先载入上一轮（可能另一条进程）留下的累计命中，再开始本轮计数
+        try {
+            PatchEngine.loadStats(processName);
+        } catch (Throwable ignored) {
+        }
         Context host = HookRuntime.resolveHostContext();
         if (host != null) {
             HookRuntime.setHostContext(host);
@@ -52,7 +57,16 @@ public final class HookInstaller {
         ctx.versionCode = 0L;
         try {
             ctx.versionCode = host.getPackageManager()
-                    .getPackageInfo(PurgeConfig.TARGET_PACKAGE, 0).getLongVersionCode();
+                    .getPackageInfo(HookRuntime.targetPackage(), 0).getLongVersionCode();
+        } catch (Throwable ignored) {
+        }
+
+        try {
+            String flavor = TargetResolver.detectFlavor(ctx);
+            HookRuntime.recordHook("target.flavor", "core", "目标版本识别",
+                    HookRuntime.STATE_INSTALLED,
+                    "package=" + HookRuntime.targetPackage() + ", flavor=" + flavor
+                            + ", version=" + HookRuntime.targetVersionName());
         } catch (Throwable ignored) {
         }
 
@@ -61,7 +75,16 @@ public final class HookInstaller {
             tryAdd(handles, () -> PromptHook.install(module, prompt), "prompt.messages", "prompt",
                     "系统提示词注入");
         } else {
-            recordMissing("prompt.messages", "prompt", "系统提示词注入");
+            // eta-flat 4.7.x 把提示词正文拆进私有构建器：改在文本层注入同一套内容
+            Method promptString = TargetResolver.resolvePromptString(ctx);
+            if (promptString != null) {
+                tryAdd(handles, () -> PromptHook.installString(module, promptString),
+                        "prompt.string", "prompt", "系统提示词注入（文本构建器）");
+                HookRuntime.recordHook("prompt.messages", "prompt", "系统提示词注入",
+                        HookRuntime.STATE_SKIPPED, "改由 prompt.string 文本层注入");
+            } else {
+                recordMissing("prompt.messages", "prompt", "系统提示词注入");
+            }
         }
 
         Method envelope = TargetResolver.resolveSubagentEnvelope(ctx);
@@ -85,7 +108,9 @@ public final class HookInstaller {
             tryAdd(handles, () -> SubagentHook.installEnvelope(module, envelope), "subagent.envelope",
                     "subagent", "子代理上下文信封");
         } else {
-            recordMissing("subagent.envelope", "subagent", "子代理上下文信封");
+            // eta-flat 等版本已移除信封构建器：记为“不支持”，不算安装失败
+            HookRuntime.recordHook("subagent.envelope", "subagent", "子代理上下文信封",
+                    HookRuntime.STATE_UNSUPPORTED, "当前版本未提供子代理信封（eta-flat 已移除）");
         }
 
         Method retry = TargetResolver.resolveModelRetry(ctx);
@@ -141,6 +166,10 @@ public final class HookInstaller {
         HookRuntime.recordHook("install.summary", "core", "Hook 安装汇总",
                 failed == 0 ? HookRuntime.STATE_INSTALLED : HookRuntime.STATE_FAILED,
                 "installed=" + installed + ", problem=" + failed);
+        try {
+            PatchEngine.saveStats();
+        } catch (Throwable ignored) {
+        }
         HookRuntime.broadcastStatus();
         HookRuntime.log(Log.INFO, "hooks installed: " + handles.size(), null);
         return handles;

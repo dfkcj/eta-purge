@@ -78,6 +78,32 @@ public final class TargetResolver {
                         { "<principles>", "<tool_routing>" },
                         { "</gui>", "</style>" },
                         { "手机状态、个人记录或实时信息" },
+                        // eta-flat（二改版）4.7.x：提示词构建被拆到私有方法，
+                        // 这里用 buildSystemMessages 方法体内必然存在的字面量兜底
+                        { "memory_get", "skills_read" },
+                        { "roleplay_boundary" },
+                        { "memory_core" },
+                });
+    }
+
+    /**
+     * 提示词文本构建器兜底（eta-flat 4.7.x）：
+     * 该版本把提示词正文拆进私有方法，buildSystemMessages 里只剩调用，
+     * 此时直接 Hook 返回 String 的构建器，在文本层做清洗与追加注入。
+     */
+    public static Method resolvePromptString(Context ctx) {
+        return resolve(ctx, "prompt.string", "prompt", "系统提示词文本构建器",
+                new Validator() {
+                    @Override
+                    public boolean ok(Method m) {
+                        return m.getReturnType() == String.class && m.getParameterCount() >= 3;
+                    }
+                },
+                "io.github.mangi.eta.agent.model.AgentPromptBuilder", "buildCoreSystemPrompt", 10,
+                new String[][] {
+                        { "<identity>", "<principles>" },
+                        { "<principles>", "<tool_routing>" },
+                        { "<tool_routing>", "</gui>" },
                 });
     }
 
@@ -95,6 +121,8 @@ public final class TargetResolver {
                         { "已重试", "已保留此前完成的工具结果" },
                         { "已重试" },
                         { "MODEL_RETRY" },
+                        // eta-flat（二改版）4.7.x：MODEL_RETRY 已移除，按提示语定位
+                        { "已重试", "次仍未恢复" },
                 });
     }
 
@@ -138,7 +166,7 @@ public final class TargetResolver {
     }
 
     public static Method resolveSubagentEnvelope(Context ctx) {
-        return resolve(ctx, "subagent.envelope", "subagent", "子代理上下文信封",
+        Method m = resolve(ctx, "subagent.envelope", "subagent", "子代理上下文信封",
                 new Validator() {
                     @Override
                     public boolean ok(Method m) {
@@ -153,6 +181,13 @@ public final class TargetResolver {
                         { "delegation_depth:" },
                         { "subagent_context>" },
                 });
+        if (m == null) {
+            // eta-flat（二改版）4.7.x 已移除子代理信封构建器：这是版本差异，不是锚点漂移
+            HookRuntime.recordResolution("subagent.envelope", "subagent", "子代理上下文信封",
+                    HookRuntime.STATE_UNSUPPORTED, "当前版本未提供子代理信封（eta-flat 已移除）",
+                    null, "none");
+        }
+        return m;
     }
 
     public static Method resolveSubagentGuard(Context ctx) {
@@ -279,6 +314,28 @@ public final class TargetResolver {
         if (!"cache".equals(source)) writeCache(ctx, id, key);
         HookRuntime.log(Log.INFO, "resolve " + id + " via " + source + ": " + key, null);
         return m;
+    }
+
+    private static volatile String flavor;
+
+    /** 识别目标是否为二改版：DexKit 里存在 eta-flat 仓库链接即视为二改。 */
+    public static String detectFlavor(Context ctx) {
+        String cached = flavor;
+        if (cached != null) return cached;
+        DexKitBridge bridge = getBridge(ctx);
+        if (bridge == null) return flavor = "unknown";
+        try {
+            FindMethod find = new FindMethod();
+            MethodMatcher matcher = new MethodMatcher();
+            matcher.usingStrings(Arrays.asList("ZhengNan-dev/eta-flat"), StringMatchType.Contains, false);
+            find.matcher(matcher);
+            List<MethodData> found = bridge.findMethod(find);
+            flavor = (found == null || found.isEmpty()) ? "eta" : "eta-flat";
+        } catch (Throwable t) {
+            HookRuntime.log(Log.WARN, "flavor detect failed", t);
+            flavor = "unknown";
+        }
+        return flavor;
     }
 
     private static Method findByNameAndCount(Class<?> c, String name, int count) {
