@@ -15,26 +15,63 @@
 给 Eta 注入破甲提示词与 56 项文本清洗规则，并提供拒绝重试、压缩兜底、内置状态页与自更新。
 
 - 模块包名：`io.github.etapurge`
-- 目标：Eta 4.0.2 / Eta Flat 4.7.2（Android 13+，libxposed API 100–102）
-- 当前版本：`1.8.1`
+- 目标：Eta 4.0.2 / 4.0.7、Eta Flat 4.7.2（Android 13+，libxposed API 100–102）
+- 当前版本：`1.8.2`
 - 作者：`dfkcj`
 
 ## ⭐ 下载哪个包？
 
-1.8.1 提供两个安装包，**功能与版本号完全相同**，只是要配的系统 / 框架不同：
+当前版本 **1.8.2**，提供两个安装包：**功能完全相同**，只是适配的系统与 LSPosed 框架 API 不同。
+选错的包会装不上或被框架拒载，请先按下面两张表确认。
 
-| 文件 | 适用 | 说明 |
-| --- | --- | --- |
-| `etapurge-1.8.1.apk` | Android 14+ / libxposed API 102 | 标准版，老用户升级选这个 |
-| `etapurge-1.8.1-low.apk` | **Android 13** 或 **libxposed API 100** | 低系统 / 低框架版 |
+### 一、按 Android 版本选
 
-手机是 Android 14 及以上、LSPosed 是新版，就选第一个；手机是 Android 13 或框架是
-API 100 的旧版，就选带 `low` 的那个。两个包不能同时装（包名相同），装一个即可。
+| Android 版本 | 选哪个包 |
+| --- | --- |
+| Android 14 / 15 / 16 及以上 | `etapurge-1.8.2.apk`（标准版，`minSdk 33`，`minApiVersion=102`） |
+| Android 13 | `etapurge-1.8.2-low.apk`（低系统版，`minSdk 33`，`minApiVersion=100`） |
+| Android 12 及以下 | 不支持（模块 `minSdk 33`，装不上） |
+
+### 二、按 LSPosed / libxposed 框架 API 选
+
+| 框架 API | 选哪个包 |
+| --- | --- |
+| libxposed API **102**（新版 LSPosed / 新框架） | `etapurge-1.8.2.apk` |
+| libxposed API **100**（旧版 LSPosed / 旧框架） | `etapurge-1.8.2-low.apk` |
+
+**两步一起看**：Android 14+ 且框架是 API 102 → **标准版**；Android 13 **或** 框架是 API 100
+→ **低版（`-low`）**。拿不准就两个都装一遍：装不上的那个就是这个版本不匹配，换另一个即可。
+两个包包名相同（`io.github.etapurge`），**不能同时安装**，也不需要同时安装。
+
+### 模块文件对照
+
+| 文件 | Android | 框架 API | 适用 |
+| --- | --- | --- | --- |
+| `etapurge-1.8.2.apk` | 14+ | 102 | 标准版（新系统 / 新框架） |
+| `etapurge-1.8.2-low.apk` | 13+（含 14+） | 100 | 低系统 / 低框架版 |
+| `etapurge-1.8.2-src-public.zip` | — | — | 公开源码（自己编译用） |
+| `SHA256SUMS.txt` | — | — | 校验值 |
+
+### 安装与启用
+
+1. 安装对应版本的 APK（两个包里只装一个）。
+2. 打开 **LSPosed 管理器 → 模块 → Eta Purge**，启用并勾选作用域：
+   `io.github.mangi.eta`（Eta）和/或 `io.github.mangi.eta.coexist`（Eta Flat）。
+3. 强停 Eta / Eta Flat，再打开；然后打开 Eta Purge 首页查看状态（装了多个目标时在状态页切换）。
+
+> 模块要求 **LSPosed（libxposed API 102 或 100）**；未连接 LSPosed 服务通道也不影响使用，
+> 配置与状态走共享文件同步。
+
+## 1.8.2 更新（Eta 4.0.7 适配）
+
+- **Eta 4.0.7 适配**：新增 4.0.7（versionCode 2027010201）锚点表——提示词构建器 `Lyy;->a(...)Lw84;`（10 参）、
+  重试 / 压缩 / 权限 / 子代理信封 5 项；提示词列表按「两 String + 一 boolean」形态识别 System 消息。
+- **版本号**：模块版本 1.8.2，versionCode 37。
 
 ## 1.8.1 更新（Eta Flat 适配 + 上游规则同步 + 低版本兼容）
 
 - **低系统 / 低框架兼容**：Android 13 可直接安装，libxposed API 100 的旧框架也能加载；
-  低版本用 `etapurge-1.8.1-low.apk`。
+  低版本用 `etapurge-1.8.2-low.apk`。
 - **新增 Eta Flat 支持**：作用域同时支持 `io.github.mangi.eta` 与 `io.github.mangi.eta.coexist`，
   两个应用可同时安装、在状态页切换查看；提示词 / 重试 / 压缩 / 权限四个注入点在 Eta Flat 上实测全部命中。
 - **上游规则可点了更新**：检测到 dsh-purge 规则变化后一键同步（下载 → 抽取 → 合并去重 → 备份 → 替换规则包）。
@@ -61,8 +98,8 @@ API 100 的旧版，就选带 `low` 的那个。两个包不能同时装（包�
 
 ## 安装
 
-1. 在 Releases 下载对应版本的安装包：Android 14+ 用 `etapurge-1.8.1.apk`，
-   Android 13 或旧框架用 `etapurge-1.8.1-low.apk`（见「下载哪个包？」）。
+1. 在 Releases 下载对应版本的安装包：Android 14+ 且框架 API 102 用 `etapurge-1.8.2.apk`，
+   Android 13 或框架 API 100 用 `etapurge-1.8.2-low.apk`（见「下载哪个包？」）。
 2. 安装后在 LSPosed 中启用 **Eta Purge**：作用域勾选 `io.github.mangi.eta`（Eta）
    和/或 `io.github.mangi.eta.coexist`（Eta Flat）。
 3. 强停 Eta / Eta Flat 再打开，然后打开 Eta Purge 查看状态（安装了多个时在状态页切换目标）。
@@ -142,7 +179,7 @@ git push origin v1.7.0
 
 ## 反馈
 
-1.8.1 已适配 Eta Flat，后续按需更新。遇到问题欢迎联系：
+1.8.2 已适配 Eta 4.0.7 与 Eta Flat，后续按需更新。遇到问题欢迎联系：
 
 - 酷安：<https://www.coolapk.com/u/20048075>
 - GitHub：<https://github.com/dfkcj>
