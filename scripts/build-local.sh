@@ -17,11 +17,21 @@ LIBS="$ROOT/libs"
 WORK="$ROOT/build-local"
 DIST="$ROOT/dist"
 
-VERSION_CODE="${VERSION_CODE:-37}"
-VERSION_NAME="${VERSION_NAME:-1.8.2}"
+VERSION_CODE="${VERSION_CODE:-36}"
+VERSION_NAME="${VERSION_NAME:-1.8.1}"
 NOLAUNCHER="${NOLAUNCHER:-0}"
+# 低系统 / 低框架变体：只影响 module.prop 的 API 版本与产物文件名，同一份代码。
+#   VARIANT=low  -> Android 13+ / libxposed API 100（minSdk 33, minApiVersion 100）
+#   VARIANT=std  -> 原标准版（minSdk 33, minApiVersion 100 同样可用；低系统标志用于文件名）
+VARIANT="${VARIANT:-std}"
+MIN_SDK="${MIN_SDK:-33}"
+MIN_API_VERSION="${MIN_API_VERSION:-100}"
+TARGET_API_VERSION="${TARGET_API_VERSION:-100}"
 
-if [ "$NOLAUNCHER" = "1" ]; then SUFFIX="-nolauncher"; else SUFFIX=""; fi
+SUFFIX=""
+[ "$NOLAUNCHER" = "1" ] && SUFFIX="-nolauncher"
+[ "$VARIANT" = "low" ] && SUFFIX="$SUFFIX-low"
+if [ "$VARIANT" = "low" ]; then VAR_TAG="Android13-API100"; else VAR_TAG=""; fi
 mkdir -p "$WORK/gen" "$WORK/classes" "$WORK/dex" "$WORK/res" "$DIST"
 rm -rf "$WORK/gen" "$WORK/classes" "$WORK/dex" "$WORK/res"
 mkdir -p "$WORK/gen" "$WORK/classes" "$WORK/dex" "$WORK/res"
@@ -45,7 +55,7 @@ PY
   --manifest "$WORK/AndroidManifest.xml" \
   -A "$ROOT/app/src/main/assets" \
   --java "$WORK/gen" \
-  --min-sdk-version 33 --target-sdk-version 35 \
+  --min-sdk-version "$MIN_SDK" --target-sdk-version 35 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   --auto-add-overlay \
   "$WORK/res/compiled.zip"
@@ -59,7 +69,7 @@ javac -nowarn -encoding UTF-8 -source 17 -target 17 \
 echo "[3/6] d8"
 jar cf "$WORK/classes.jar" -C "$WORK/classes" .
 java -cp "$R8_JAR" com.android.tools.r8.D8 \
-  --release --min-api 33 --lib "$ANDROID_JAR" \
+  --release --min-api "$MIN_SDK" --lib "$ANDROID_JAR" \
   --output "$WORK/dex" \
   "$WORK/classes.jar" \
   "$LIBS/libxposed-service-102.jar" \
@@ -69,6 +79,7 @@ java -cp "$R8_JAR" com.android.tools.r8.D8 \
   "$LIBS/hiddenapibypass-6.2.jar"
 
 echo "[4/6] package apk"
+export MIN_API_VERSION TARGET_API_VERSION VARIANT
 python3 - "$WORK" "$ROOT" "$DIST/etapurge-$VERSION_NAME$SUFFIX-unsigned.apk" <<'PY'
 import os, sys, zipfile, shutil
 work, root, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -83,6 +94,14 @@ for name in ("module.prop", "java_init.list", "scope.list"):
     path = os.path.join(res_dir, name)
     if not os.path.exists(path):
         continue
+    if name == "module.prop":
+        txt = open(path, encoding="utf-8").read()
+        import re as _re
+        txt = _re.sub(r"^minApiVersion=.*$", "minApiVersion=" + os.environ.get("MIN_API_VERSION", "100"), txt, flags=_re.M)
+        txt = _re.sub(r"^targetApiVersion=.*$", "targetApiVersion=" + os.environ.get("TARGET_API_VERSION", "100"), txt, flags=_re.M)
+        tmp = path + ".variant"
+        open(tmp, "w", encoding="utf-8").write(txt)
+        path = tmp
     extra.append((path, "META-INF/xposed/" + name, zipfile.ZIP_DEFLATED))
 for abi, src in (("arm64-v8a", "libdexkit-arm64.so"), ("x86_64", "libdexkit-x86_64.so")):
     extra.append((os.path.join(root, "libs", src), "lib/%s/libdexkit.so" % abi, zipfile.ZIP_STORED))
