@@ -86,9 +86,12 @@ def main():
 
     if "META-INF/xposed/module.prop" in names:
         prop = z.read("META-INF/xposed/module.prop").decode()
-        for line in ["minApiVersion=100", "targetApiVersion=100"]:
-            if line not in prop:
-                errors.append(f"module.prop 缺少 {line}")
+        m_min = re.search(r"^minApiVersion=(\d+)$", prop, re.M)
+        m_tgt = re.search(r"^targetApiVersion=(\d+)$", prop, re.M)
+        if not m_min or m_min.group(1) not in ("100", "102"):
+            errors.append("module.prop 缺少 minApiVersion=100（低版）或 102（标准版）")
+        if not m_tgt or m_tgt.group(1) not in ("100", "102"):
+            errors.append("module.prop 缺少 targetApiVersion=100（低版）或 102（标准版）")
         # staticScope=true + scope.list：LSPosed 锁定作用域，只能且默认勾选这些项。
         if "staticScope=true" not in prop:
             errors.append("module.prop 不是 staticScope=true（静态作用域要求锁定）")
