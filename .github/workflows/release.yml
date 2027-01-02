@@ -39,6 +39,8 @@ jobs:
           export VERSION_NAME VERSION_CODE
           ./scripts/build-local.sh
           python3 scripts/check-apk.py "dist/etapurge-${VERSION_NAME}.apk"
+          VARIANT=low ./scripts/build-local.sh
+          python3 scripts/check-apk.py "dist/etapurge-${VERSION_NAME}-low.apk"
       - name: Collect artifacts
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -47,6 +49,8 @@ jobs:
           APP=$(ls dist/etapurge-*.apk 2>/dev/null | grep -v -- '-unsigned' | head -1)
           if [ -z "$APP" ]; then echo "没有找到已签名 APK"; ls -la dist; exit 1; fi
           cp "$APP" "out/etapurge-${VERSION}.apk"
+          LOW="dist/etapurge-${VERSION_NAME}-low.apk"
+          [ -f "$LOW" ] && cp "$LOW" "out/etapurge-${VERSION}-low.apk"
           ( cd out && sha256sum *.apk > SHA256SUMS )
           ls -la out
       - name: Extract release notes from CHANGELOG
