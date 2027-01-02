@@ -5,5 +5,5 @@ exceptionMode=protective
 name=Eta Purge
 description=给 Eta / 二改版 eta-flat 注入提示词与 56 项文本清洗规则，附带拒绝重试、压缩兜底、状态页与自更新
 author=dfkcj
-version=1.8.2
-versionCode=37
+version=1.8.1
+versionCode=36
