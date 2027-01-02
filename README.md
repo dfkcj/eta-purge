@@ -16,17 +16,25 @@
 
 - 模块包名：`io.github.etapurge`
 - 目标：Eta 4.0.2 / Eta Flat 4.7.2（Android 13+，libxposed API 100–102）
-- 当前版本：`1.8.2`
+- 当前版本：`1.8.1`
 - 作者：`dfkcj`
 
-## ⭐ 1.8.2 更新（Android 13 / API 100 兼容）
+## ⭐ 下载哪个包？
 
-- `minApiVersion`/`targetApiVersion` 降到 100，`minSdk` 降到 33，Android 13 可直接安装。
-- 新增 `HookBuilderCompat`：API 102 走 HookBuilder，API 100 及以下走旧式 `hook(Executable, Hooker)`，
-  同一份 dex 兼容两种框架。
+1.8.1 提供两个安装包，**功能与版本号完全相同**，只是要配的系统 / 框架不同：
 
-## 1.8.1 更新（二改版适配 + 上游规则同步）
+| 文件 | 适用 | 说明 |
+| --- | --- | --- |
+| `etapurge-1.8.1.apk` | Android 14+ / libxposed API 102 | 标准版，老用户升级选这个 |
+| `etapurge-1.8.1-low.apk` | **Android 13** 或 **libxposed API 100** | 低系统 / 低框架版 |
 
+手机是 Android 14 及以上、LSPosed 是新版，就选第一个；手机是 Android 13 或框架是
+API 100 的旧版，就选带 `low` 的那个。两个包不能同时装（包名相同），装一个即可。
+
+## 1.8.1 更新（Eta Flat 适配 + 上游规则同步 + 低版本兼容）
+
+- **低系统 / 低框架兼容**：Android 13 可直接安装，libxposed API 100 的旧框架也能加载；
+  低版本用 `etapurge-1.8.1-low.apk`。
 - **新增 Eta Flat 支持**：作用域同时支持 `io.github.mangi.eta` 与 `io.github.mangi.eta.coexist`，
   两个应用可同时安装、在状态页切换查看；提示词 / 重试 / 压缩 / 权限四个注入点在 Eta Flat 上实测全部命中。
 - **上游规则可点了更新**：检测到 dsh-purge 规则变化后一键同步（下载 → 抽取 → 合并去重 → 备份 → 替换规则包）。
@@ -34,7 +42,6 @@
 - **不再卡顿**：自动检测、状态拉取、规则下载、检查更新全部改为后台任务执行。
 - **界面刷新**：状态页重排、目标切换、诊断路径折叠、统一按钮样式。
 
-完整更新内容见 [v1.8.1 Release](https://github.com/dfkcj/eta-purge/releases/tag/v1.8.1)。
 
 ## 功能
 
@@ -54,7 +61,8 @@
 
 ## 安装
 
-1. 在 Releases 下载最新的 `etapurge-<版本>.apk`。
+1. 在 Releases 下载对应版本的安装包：Android 14+ 用 `etapurge-1.8.1.apk`，
+   Android 13 或旧框架用 `etapurge-1.8.1-low.apk`（见「下载哪个包？」）。
 2. 安装后在 LSPosed 中启用 **Eta Purge**：作用域勾选 `io.github.mangi.eta`（Eta）
    和/或 `io.github.mangi.eta.coexist`（Eta Flat）。
 3. 强停 Eta / Eta Flat 再打开，然后打开 Eta Purge 查看状态（安装了多个时在状态页切换目标）。
